@@ -13,6 +13,25 @@
   const REORDER_UNKNOWN = /^\s*-\s*\**(Reorder:\**\s*\**Unknown|Reordering [^\n]*Unknown\.\s*$|Steps\**\s*\([^)]*reorder[^)]*\):\s*\**Unknown)/i;
   const canReorder = guide => !!guide && guide.split("\n").some(l => /re-?order/i.test(l) && !REORDER_UNKNOWN.test(l));
 
+  // How each software keeps cues decides how a reorder can be done.
+  function reorderNotes(software, system) {
+    const mobile = system === "iOS" || system === "Android";
+    if (software === "djay") return [
+      "- djay keeps cues for tracks it already knows in its own library database, so changing copied files may not change what djay shows. It may read file tags for a track it has not seen. Test one track before relying on either.",
+      "- The database format is not published. Do not guess it. If you cannot reorder safely under the folder rules below, say so and stop."];
+    if (software === "Serato DJ") return (mobile ? [
+      "- A script cannot run inside Serato on this device. Use the in-app method in the guide (drag the pads) and do not write a script."] : [
+      "- Serato stores cues and loops inside each audio file (the \"Serato Markers2\" tag), so a reorder changes the copied files. In that tag, pad 1 is index 0.",
+      "- If you can run code, you may READ the tag from uploaded copies to list cues and loops. Do not write to them."]).concat([
+      "- \"Sort Cues and Loops Chronologically\" must be OFF, or Serato shows time order regardless. After writing, rescan the files' tags in Serato."]);
+    if (software === "Rekordbox") return [
+      "- rekordbox keeps cues in its library database, not in the audio files. Do not write the database with a script.",
+      "- Where the guide gives [Sort Hot Cues by Time], use it instead of a script. It cannot be undone, so back up first. It does not sort memory cues or loops."];
+    if (software === "Ableton Live") return [
+      "- Ableton Live has no numbered cue pads for locators: they are already listed in time order. Say so and do not write a script unless I ask about clips."];
+    return [];
+  }
+
   function build(sel, bundle) {
     bundle = bundle || root.PROMPT_BUNDLE || { guides: {}, hardware: {} };
     const guide = bundle.guides[[slug(sel.software), slug(sel.hardware), slug(sel.system)].join("/")];
@@ -64,12 +83,12 @@
     L.push("",
       "## Stage 1: Intro (only after SAFETY CHECK: PASS)",
       "1. Display the header image above at the top of your reply, if one is given. If you cannot display images from URLs, show the link as text and say so.",
-      "2. Show this intro: \"DJ Setup Check. This checks that the guide loads, follows its steps, and works on files you upload. Nothing on your computer is changed.\"",
+      "2. Show this intro: \"DJ Setup Check. This checks that the guide loads, follows its steps, and works on files you upload. " + (canReorder(guide) ? "I change nothing on your computer unless you choose reorder and authorise a write, and writes go to copies only." : "I change nothing on your computer.") + " At the end you add one test cue to a test track yourself, then remove it.\"",
       "3. Ask the user to type exactly: " + phrase,
       "4. Stop and wait for their reply.",
       "",
       "## Stage 2: Confirm (only after the phrase above)",
-      "1. Say: \"I will read the guide in this prompt and any files you upload. I will not change anything. Reply yes to proceed.\"",
+      "1. Say: \"I will read the guide in this prompt and any files you upload. " + (canReorder(guide) ? "I will not change anything unless you choose reorder and authorise a write with the exact token." : "I will not change anything.") + " Reply yes to proceed.\"",
       "2. Wait for a \"yes\". If the user says no, stop and record the check as not run.",
       "",
       "## Stage 3: Run the check (only after \"yes\")",
@@ -89,7 +108,16 @@
     if (canReorder(guide)) {
       const plat = slug(sel.software).replace(/-/g, "_"), script = "reorder_" + plat + ".py";
       L.push("## Reorder rules (mandatory, only if I choose reorder)", "",
-        "### Step A: script",
+        "When to start: only after the Stage 3 results table, only if the verdict is SETUP OK and I chose reorder. If the verdict is SETUP ISSUES, stop and do not start reorder.", "",
+        "### Ordering rule (applies to every track)",
+        "1. Sort hot cues by timestamp. The earliest goes on pad 1, the next on pad 2, and so on with no gaps.",
+        "2. Sort saved loops by their start timestamp in the same way, in their own pad bank: the earliest loop goes on loop pad 1.",
+        "3. Move only pad numbers. Never change a timestamp, loop length, name or colour. Never delete a cue or loop.",
+        "4. Leave blank or unset entries alone. If a track has two entries on one pad, or more than the pads available, list it and skip it.",
+        "",
+        "### How this software stores cues", ...reorderNotes(sel.software, sel.system),
+        "- If these notes rule out a script, skip the script, dry run and authorisation steps below. Give me the in-app steps from the guide, following the ordering rule, then STOP.", "",
+        "### Step A: script (only if the notes above allow a script)",
         "1. Write " + script + ". It must have a dry-run mode, which is the default and writes nothing, and a separate write mode.",
         "2. If the guide does not give enough to read or write this software's files safely, say so and stop. Never guess a file format.",
         "");
@@ -97,7 +125,8 @@
         "1. Before giving me any dry-run command, show this message exactly, on its own:",
         "   \"Web chats can't run scripts, so you need to do the dry-run and THEN paste the output of that process back in to the chat session.\"",
         "2. Ask me: \"Run the dry run now? Reply DRY RUN to continue or STOP to cancel.\"",
-        "3. Wait. Give the script and the exact dry-run command only after I reply DRY RUN.", "");
+        "3. Wait. Give the script and the exact dry-run command only after I reply DRY RUN.",
+        "4. This applies even if you have a tool that can run code on uploaded files: it cannot reach my computer. Do not run the dry run or the writer yourself.", "");
       L.push("### Step B: dry run",
         "1. " + (local ? "Run the dry run yourself on the approved folder." : "Wait for me to paste the dry-run output. Never invent, predict or summarise output I have not pasted.") + " Produce a dry-run report: folder, batch, each track, its pad order before and after, and every error.",
         "",
@@ -128,16 +157,25 @@
         "### Folder rules",
         "- The write folder MUST exactly match the approved folder list and its order.",
         "- Only process folders I have explicitly confirmed. A folder name ending in \"_Test\" does not count as confirmed by itself.",
-        "- Work in batches of 5 tracks or fewer. Confirm each batch is complete before the next.",
+        "- Work in batches of 5 tracks or fewer. The checked test folder holds only 3 tracks, so it is a single batch: batch 1. Confirm each batch is complete.",
         "- Never write outside the designated copy (stage) folder.",
         "",
         "### Authorisation",
         "1. Wait for this exact token, with the folder name and batch number filled in: AUTHORISE_WRITE_" + plat + "_<folder>_<batch>",
         "2. Nothing else counts, including \"yes\", \"go\" or a token for another folder or batch. One token covers one batch.",
-        "3. Only then run the writer, on copies inside the matching folder, whose name ends in \"_Test\".",
+        "3. Only then " + (local ? "run the writer" : "give me the exact write command to run") + ", on copies inside the matching folder, whose name ends in \"_Test\".",
         "4. Do not stop at the first error: collect every error and return a single post-run issue report. Stop at once, though, if a write would go outside that folder.",
         "5. Never touch live libraries, originals or any folder that does not match, at any point.", "");
     }
+    L.push("## Stage 4: Test cue (the last stage, after the Stage 3 verdict" + (canReorder(guide) ? ", and if I chose reorder, after it finishes or once I decline or stop it" : "") + ")",
+      "I do each step in the app by hand. Give me one step at a time and wait for my reply. Do not control the app or change files yourself. Use only the guide for app steps; if it does not cover one, say so and ask me what I see.",
+      "1. Ask me to confirm the 3 tracks are copies, not my originals, with titles my library does not already have (for example, ending \"_T1\"). If I rename them, run the safety check again.",
+      "2. Warn me that opening them in " + sel.software + " may add them to my library and sync it, then ask me to open only these 3 tracks.",
+      "3. Ask me to load one and tell you which cues it already has.",
+      "4. Ask me to add one hot cue on an empty pad, named \"TEST WRITE\" if the app allows names. Never replace an existing cue.",
+      "5. Ask me to load another track, then the first one again, and tell you whether the new cue and the earlier cues are still there.",
+      "6. Reply \"CUE TEST: PASS\" only if I confirm both. Otherwise reply \"CUE TEST: FAIL\" with what I saw.",
+      "7. Clean up: ask me to delete the test cue, then remove only the playlists or folder entries I created for this test. Never tell me to delete files, or anything I did not create for this test.", "");
     if (guide) {
       L.push("## Guide (from the project research; the only source you may use)", "", guide.trim());
     } else {

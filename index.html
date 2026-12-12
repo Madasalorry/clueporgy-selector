@@ -74,6 +74,7 @@ button:focus-visible,.opt:focus-visible,input:focus-visible,select:focus-visible
   <div class="bar"><div id="ainote" class="note"></div><div style="display:flex;gap:10px"><button id="restart">Start over</button><button class="go" id="next" disabled>Get my prompt</button></div></div>
   <p class="note" id="upd" role="status"></p>
   <div id="out"></div>
+  <div id="tool"></div>
   <p class="note">Statuses come from the researched reference data. <span class="pill Y">Supported</span><span class="pill P">Partial</span> Always check the linked source before relying on a result.</p>
   <div class="links"><a href="selector_controller_first.html">Classic: controller first</a><a href="selector_os_first.html">Classic: OS first</a><a href="setup_selector_preview.html">Classic: software first</a></div>
 </main>
@@ -82,6 +83,7 @@ button:focus-visible,.opt:focus-visible,input:focus-visible,select:focus-visible
 <script src="prompt_bundle.js"></script>
 <script src="prompt_generator.js"></script>
 <script src="selector_other.js"></script>
+<script src="test_tool.js"></script>
 <script>
 {
 const D = DJ_DATA, S = SelOther, $ = id => document.getElementById(id);
@@ -133,6 +135,7 @@ function draw() {
   const ready = done && st.mode && st.ai;
   $("ainote").textContent = done && !ready ? (!st.mode ? "Choose Local or Web, then your AI." : "Now choose your AI.") : "";
   $("next").disabled = !ready;
+  if (window.TestTool) TestTool.mount($("tool"), done ? sw : null);
   syncPrompt(ready ? { hw, sw } : null);
 }
 // After a prompt was requested, any change of controller, software or OS refreshes the offer for the new combination.
