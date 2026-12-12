@@ -16,7 +16,7 @@ p{margin:0 0 10px;max-width:70ch}a{color:var(--blue)}
 header{background:var(--hw);color:#e9ecef;padding:32px max(5vw,16px) 28px}
 header p{color:#aab2bc;margin-top:10px}
 .hero{display:block;height:auto;max-height:250px;max-width:100%;width:auto;border-radius:10px;margin:0 0 18px;background:#fff}
-.first{margin-top:14px;border:2px solid var(--amber);border-radius:10px;padding:12px 16px;max-width:760px}.first p{color:#e9ecef;margin:0}
+.first{margin-top:14px;border:2px solid var(--amber);border-radius:10px;padding:12px 16px;max-width:760px}.first p{color:#e9ecef;margin:0}.first li{color:#e9ecef}.first ul{margin:6px 0 0;padding-left:20px}
 main{max-width:1240px;margin:0 auto;padding:24px max(5vw,16px) 48px}
 .steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 @media(max-width:820px){.steps{grid-template-columns:minmax(0,1fr)}}
@@ -49,7 +49,13 @@ button:focus-visible,.opt:focus-visible,input:focus-visible,select:focus-visible
   <img class="hero" src="header.webp" alt="Venn diagram: DJ, Nerd and Time. Overlaps: nearly all digital stuff, gets stuck in loops, late nights on side quests. In the middle: Madasalorry">
   <h1>DJ setup selector</h1>
   <p>Pick your controller, software and OS. You get a checked compatibility result and a ready-to-paste prompt for mapping your cues and loops.</p>
-  <div class="first"><p><strong>⚠️ First run: use a copy of a few tracks, not your main library, and back up your DJ library first.</strong></p></div>
+  <div class="first">
+    <p><strong>⚠️ Create a new folder called "_Test" and copy 3 tracks into it. Only select the _Test folder for the first run.</strong></p>
+    <ul>
+      <li>Copy the tracks from your DJ library folder, so they keep their cue and loop data.</li>
+      <li>After testing, you can process up to ? MB for free.</li>
+    </ul>
+  </div>
 </header>
 <main>
   <div class="steps">
@@ -59,6 +65,7 @@ button:focus-visible,.opt:focus-visible,input:focus-visible,select:focus-visible
   </div>
   <section class="step" id="other" hidden><h2>Other combinations</h2><div id="other-body"></div></section>
   <div class="bar"><div id="sum" class="note">Choose your controller to start.</div><div style="display:flex;gap:10px"><button id="restart">Start over</button><button class="go" id="next" disabled>Get my prompt</button></div></div>
+  <p class="note" id="upd" role="status"></p>
   <div id="out"></div>
   <p class="note">Statuses come from the researched reference data. <span class="pill Y">Supported</span><span class="pill P">Partial</span> Always check the linked source before relying on a result.</p>
   <div class="links"><a href="selector_controller_first.html">Classic: controller first</a><a href="selector_os_first.html">Classic: OS first</a><a href="setup_selector_preview.html">Classic: software first</a></div>
@@ -73,7 +80,7 @@ const D = DJ_DATA, S = SelOther, $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const OK = s => s === "Y" || s === "P";
 const LABEL = { Y: "Supported", P: "Partial" };
-const st = { hw: null, sw: null, os: null, other: false, otherHw: undefined, otherSw: undefined };
+const st = { hw: null, sw: null, os: null, other: false, otherHw: undefined, otherSw: undefined, requested: false, outKey: "" };
 const btn = (v, sel, extra, cls) => `<button class="opt ${cls || ""}" aria-pressed="${sel}" data-v="${esc(v)}">${esc(v)}${extra ? `<small>${esc(extra)}</small>` : ""}</button>`;
 const OTHER = "Other…";
 const cur = () => st.other ? { hw: st.otherHw, sw: st.otherHw && st.otherSw ? st.otherSw : null } : { hw: st.hw, sw: st.sw };
@@ -99,28 +106,40 @@ function draw() {
     $("sum").innerHTML = `<strong>${esc(sw)} · ${esc(hw)} · ${esc(st.os)}</strong><span class="pill ${s}">${LABEL[s]}</span>${e.note ? `<br><span class="note">${esc(e.note)}</span>` : ""}`;
   } else $("sum").textContent = !(hw || st.other) ? "Choose your controller to start." : !sw ? "Now choose your software." : "Now choose your OS.";
   $("next").disabled = !done;
+  syncPrompt(done ? { hw, sw } : null);
 }
-const reset = () => { $("out").innerHTML = ""; };
+// After a prompt was requested, any change of controller, software or OS refreshes the offer for the new combination.
+function syncPrompt(c) {
+  const key = c ? [c.sw, c.hw, st.os].join("|") : "";
+  if (!st.requested || key === st.outKey) return;
+  st.outKey = key;
+  $("out").innerHTML = "";
+  if (!c) { $("upd").textContent = "Your choices changed. Choose controller, software and OS to get an updated prompt."; return; }
+  const e = D.compat[c.sw][c.hw];
+  $("upd").textContent = `Updated for ${c.sw} · ${c.hw} · ${st.os}. Confirm your controller to generate the new prompt.`;
+  if (window.PromptGen) PromptGen.mount($("out"), { software: c.sw, hardware: c.hw, system: st.os }, { status: e.os[st.os], note: e.note, src: e.src });
+}
 $("o-hw").addEventListener("click", ev => {
   const b = ev.target.closest(".opt"); if (!b) return;
-  reset(); st.os = null; st.sw = null; st.otherHw = st.otherSw = undefined;
+  st.os = null; st.sw = null; st.otherHw = st.otherSw = undefined;
   if (b.dataset.v === OTHER) { st.other = true; st.hw = null; } else { st.other = false; st.hw = b.dataset.v; }
   draw();
 });
 $("o-sw").addEventListener("click", ev => {
   const b = ev.target.closest(".opt"); if (!b) return;
-  reset(); st.os = null;
+  st.os = null;
   if (b.dataset.v === OTHER) { st.other = true; st.hw = null; st.sw = null; st.otherHw = st.otherSw = undefined; } else st.sw = b.dataset.v;
   draw();
 });
-$("o-os").addEventListener("click", ev => { const b = ev.target.closest(".opt"); if (b) { reset(); st.os = b.dataset.v; draw(); } });
+$("o-os").addEventListener("click", ev => { const b = ev.target.closest(".opt"); if (b) { st.os = b.dataset.v; draw(); } });
 $("q").addEventListener("input", draw);
-$("restart").addEventListener("click", () => { Object.assign(st, { hw: null, sw: null, os: null, other: false, otherHw: undefined, otherSw: undefined }); $("q").value = ""; reset(); draw(); window.scrollTo({ top: 0 }); });
+$("restart").addEventListener("click", () => { Object.assign(st, { hw: null, sw: null, os: null, other: false, otherHw: undefined, otherSw: undefined, requested: false, outKey: "" }); $("q").value = ""; $("out").innerHTML = ""; $("upd").textContent = ""; draw(); window.scrollTo({ top: 0 }); });
 $("next").addEventListener("click", () => {
   const { hw, sw } = cur(), e = D.compat[sw][hw];
   const r = { software: sw, hardware: hw, system: st.os };
   const info = { status: e.os[st.os], note: e.note, src: e.src };
-  reset();
+  st.requested = true; st.outKey = [sw, hw, st.os].join("|"); $("upd").textContent = "";
+  $("out").innerHTML = "";
   if (window.PromptGen) PromptGen.mount($("out"), r, info);
   $("out").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
 });
