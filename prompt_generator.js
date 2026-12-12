@@ -9,6 +9,10 @@
 
   const AI_SITE = { ChatGPT: "chatgpt.com", Claude: "claude.ai", Grok: "grok.com", Gemini: "gemini.google.com" };
 
+  // Offer "reorder" only if the guide documents it: a line that just records it as Unknown does not count.
+  const REORDER_UNKNOWN = /^\s*-\s*\**(Reorder:\**\s*\**Unknown|Reordering [^\n]*Unknown\.\s*$|Steps\**\s*\([^)]*reorder[^)]*\):\s*\**Unknown)/i;
+  const canReorder = guide => !!guide && guide.split("\n").some(l => /re-?order/i.test(l) && !REORDER_UNKNOWN.test(l));
+
   function build(sel, bundle) {
     bundle = bundle || root.PROMPT_BUNDLE || { guides: {}, hardware: {} };
     const guide = bundle.guides[[slug(sel.software), slug(sel.hardware), slug(sel.system)].join("/")];
@@ -69,7 +73,7 @@
       "2. Wait for a \"yes\". If the user says no, stop and record the check as not run.",
       "",
       "## Stage 3: Run the check (only after \"yes\")",
-      "1. Ask what I want to do: analyse, merge, reorder, back up or verify. " + (local
+      "1. Ask what I want to do: analyse, merge" + (canReorder(guide) ? ", reorder" : "") + ", back up or verify. " + (local
         ? "Use only the files inside the folder that passed the safety check. Any other folder or path needs a new safety check first. Do not write anything until I confirm a backup."
         : "Use only the tracks from the folder that passed the safety check. If you need the track files themselves, ask me to upload those 3 and no others."),
       "2. Run these checks in order and record PASS or FAIL with a one-line note:",
