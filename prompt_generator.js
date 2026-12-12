@@ -21,7 +21,7 @@
     const phrase = sel.phrase || PHRASES[Math.floor(Math.random() * PHRASES.length)];
     const img = sel.headerImage || bundle.headerImage || HEADER_IMAGE;
     const ai = sel.ai, local = sel.mode === "Local";
-    L.push("Finally! MadasaloorAi,", "",
+    L.push("Finally! MadasalorrAi,", "",
       "SETUP (30s read)",
       "⚠️ BEFORE PASTING PROMPT:",
       "Make sure you have a folder setup with a name ending in \"_Test\". (Safety check - the prompt fails unless",
