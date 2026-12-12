@@ -86,6 +86,58 @@
       "3. Output a table with columns: #, Test, PASS/FAIL, Note.",
       "4. Give an overall verdict: SETUP OK if every test passed, otherwise SETUP ISSUES with the failing numbers.",
       "5. Finish with a short checklist so I can verify the result.", "");
+    if (canReorder(guide)) {
+      const plat = slug(sel.software).replace(/-/g, "_"), script = "reorder_" + plat + ".py";
+      L.push("## Reorder rules (mandatory, only if I choose reorder)", "",
+        "### Step A: script",
+        "1. Write " + script + ". It must have a dry-run mode, which is the default and writes nothing, and a separate write mode.",
+        "2. If the guide does not give enough to read or write this software's files safely, say so and stop. Never guess a file format.",
+        "");
+      if (!local) L.push("### Decision gate: before the dry run",
+        "1. Before giving me any dry-run command, show this message exactly, on its own:",
+        "   \"Web chats can't run scripts, so you need to do the dry-run and THEN paste the output of that process back in to the chat session.\"",
+        "2. Ask me: \"Run the dry run now? Reply DRY RUN to continue or STOP to cancel.\"",
+        "3. Wait. Give the script and the exact dry-run command only after I reply DRY RUN.", "");
+      L.push("### Step B: dry run",
+        "1. " + (local ? "Run the dry run yourself on the approved folder." : "Wait for me to paste the dry-run output. Never invent, predict or summarise output I have not pasted.") + " Produce a dry-run report: folder, batch, each track, its pad order before and after, and every error.",
+        "",
+        "### Step C: error correction (always follows the dry run)",
+        "1. List every error in the report, with its cause and the fix.",
+        "2. Fix the script, then " + (local ? "run the dry run again." : "give me the corrected script and command, and wait for me to paste the new output."),
+        "3. Repeat until a dry run shows zero errors. Do not ask for authorisation while any error remains. If an error cannot be fixed, say so and stop.",
+        "4. Only after a dry run with zero errors, show one of the two messages below exactly, keeping its line breaks.",
+        "",
+        "If the FIRST dry run had no errors at all:",
+        "",
+        "TIDY WORK MadasalorrAi - That's an all clear.",
+        "",
+        "In the rare event you should see this message, pls let me know.!!",
+        "",
+        "Then add on a new line: Nothing has been written yet. To write a batch, reply with: AUTHORISE_WRITE_" + plat + "_<folder>_<batch>",
+        "",
+        "If errors were found and are now resolved:",
+        "",
+        "Seems legit! Those errors are resolved.",
+        "",
+        "* Nothing has been written yet. To write a batch, reply with:",
+        "",
+        "AUTHORISE_WRITE_" + plat + "_<folder>_<batch>",
+        "",
+        "5. STOP. Do not write anything.",
+        "",
+        "### Folder rules",
+        "- The write folder MUST exactly match the approved folder list and its order.",
+        "- Only process folders I have explicitly confirmed. A folder name ending in \"_Test\" does not count as confirmed by itself.",
+        "- Work in batches of 5 tracks or fewer. Confirm each batch is complete before the next.",
+        "- Never write outside the designated copy (stage) folder.",
+        "",
+        "### Authorisation",
+        "1. Wait for this exact token, with the folder name and batch number filled in: AUTHORISE_WRITE_" + plat + "_<folder>_<batch>",
+        "2. Nothing else counts, including \"yes\", \"go\" or a token for another folder or batch. One token covers one batch.",
+        "3. Only then run the writer, on copies inside the matching folder, whose name ends in \"_Test\".",
+        "4. Do not stop at the first error: collect every error and return a single post-run issue report. Stop at once, though, if a write would go outside that folder.",
+        "5. Never touch live libraries, originals or any folder that does not match, at any point.", "");
+    }
     if (guide) {
       L.push("## Guide (from the project research; the only source you may use)", "", guide.trim());
     } else {
