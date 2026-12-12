@@ -21,8 +21,8 @@
   const OK = s => s === "Y" || s === "P";
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const HW_SUP = [["Pioneer DJ / AlphaTheta", /^Pioneer/], ["Native Instruments", /^NI /], ["Denon DJ", /^Denon/], ["Numark", /^Numark/],
-    ["Ableton / Akai", /^(Ableton|Akai)/], ["Apple", /^iPad/], ["Android", /^Android/], ["No controller", /^No controller/]];
-  const SW_SUP = { "djay": "Algoriddim", "Serato DJ": "Serato", "Rekordbox": "AlphaTheta (Pioneer DJ)", "Ableton Live": "Ableton" };
+    ["Ableton / Akai", /^(Ableton|Akai)/], ["Reloop", /^Reloop/], ["Hercules", /^Hercules/], ["Apple", /^iPad/], ["Android", /^Android/], ["No controller", /^No controller/]];
+  const SW_SUP = { "djay": "Algoriddim", "Serato DJ": "Serato", "Rekordbox": "AlphaTheta (Pioneer DJ)", "Ableton Live": "Ableton", "VirtualDJ": "Atomix", "Mixxx": "Mixxx (open source)", "Traktor Play": "Native Instruments", "Engine DJ": "Denon DJ (inMusic)" };
   const supHw = n => (HW_SUP.find(([, re]) => re.test(n)) || ["Other suppliers"])[0];
   const supSw = n => SW_SUP[n] || "Other suppliers";
   const isTop = (h, s) => TOP15.some(([a, b]) => a === h && b === s);
@@ -76,5 +76,6 @@
     const rest = group(allSoftware(data, hw).filter(s => !top.includes(s)), supSw);
     return (top.length ? [["Popular", top]] : []).concat(rest);
   }
-  root.SelOther = { opts, allHardware, allSoftware, menuHardware, menuSoftware, TOP15, isTop, valid, topHardware, topSoftware, otherHardware, otherSoftware, group, supHw, supSw, step, html, bind };
+  const DEFAULT_SW = ["djay", "Serato DJ", "Rekordbox", "Ableton Live"]; // the 4 main software choices, always listed
+  root.SelOther = { DEFAULT_SW, opts, allHardware, allSoftware, menuHardware, menuSoftware, TOP15, isTop, valid, topHardware, topSoftware, otherHardware, otherSoftware, group, supHw, supSw, step, html, bind };
 })(typeof window !== "undefined" ? window : globalThis);

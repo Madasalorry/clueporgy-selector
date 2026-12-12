@@ -36,6 +36,7 @@ select{width:100%;font:inherit;font-size:16px;min-height:44px;padding:8px 10px;b
 button{font:inherit;min-height:44px;padding:10px 16px;border-radius:8px;border:1px solid var(--rule);background:transparent;color:inherit;cursor:pointer}
 button.go{font-weight:600;background:var(--blue);border-color:var(--blue);color:#fff}
 button:disabled{opacity:.4;cursor:default}
+dialog{border:0;border-radius:14px;padding:0;max-width:560px;width:calc(100% - 32px);background:var(--panel);color:var(--ink)}dialog::backdrop{background:#0009}.dlg{padding:22px}#other-list h3{font-size:16px;margin:14px 0 6px;color:var(--mute)}
 button:focus-visible,.opt:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 .nav{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;margin-top:14px}
 .field{margin:12px 0}.field label{display:block;font-weight:600;margin-bottom:6px}
@@ -60,7 +61,7 @@ button:focus-visible,.opt:focus-visible,input:focus-visible,select:focus-visible
 <main>
   <div class="steps">
     <section class="step" id="s-hw"><h3><span class="n">1</span> Controller</h3><select id="sel-hw" aria-label="Controller"></select><p class="note" style="margin-top:8px">Popular choices first, then by supplier.</p></section>
-    <section class="step" id="s-sw"><h3><span class="n">2</span> DJ software</h3><select id="sel-sw" aria-label="DJ software"></select><p class="note" style="margin-top:8px">Only software that works with your controller.</p></section>
+    <section class="step" id="s-sw"><h3><span class="n">2</span> DJ software</h3><select id="sel-sw" aria-label="DJ software"></select><p class="note" style="margin-top:8px">The four main apps are always listed; ones that do not work with your controller are greyed out. Use Other… for more.</p></section>
     <section class="step" id="s-os"><h3><span class="n">3</span> Operating system</h3><div class="opts" id="o-os"></div></section>
   </div>
   <div class="bar"><div id="sum" class="note">Choose your controller to start.</div><div style="display:flex;gap:10px"><button id="restart">Start over</button><button class="go" id="next" disabled>Get my prompt</button></div></div>
@@ -69,6 +70,7 @@ button:focus-visible,.opt:focus-visible,input:focus-visible,select:focus-visible
   <p class="note">Statuses come from the researched reference data. <span class="pill Y">Supported</span><span class="pill P">Partial</span> Always check the linked source before relying on a result.</p>
   <div class="links"><a href="selector_controller_first.html">Classic: controller first</a><a href="selector_os_first.html">Classic: OS first</a><a href="setup_selector_preview.html">Classic: software first</a></div>
 </main>
+<dialog id="dlg-other" aria-labelledby="dlg-t"><form method="dialog" class="dlg"><h2 id="dlg-t">Other software</h2><p class="note" id="dlg-sub"></p><div id="other-list"></div><div class="nav"><span></span><button value="cancel">Close</button></div></form></dialog>
 <script src="dj_compat_data.js"></script>
 <script src="prompt_bundle.js"></script>
 <script src="prompt_generator.js"></script>
@@ -83,11 +85,28 @@ const st = { hw: null, sw: null, os: null, requested: false, outKey: "" };
 const btn = (v, sel, extra) => `<button class="opt" aria-pressed="${sel}" data-v="${esc(v)}">${esc(v)}${extra ? `<small>${esc(extra)}</small>` : ""}</button>`;
 const fill = (el, ph, groups, val) => { el.innerHTML = `<option value="">${esc(ph)}</option>` + S.opts(groups); el.value = val || ""; };
 
+// Step 2: the four main apps are always listed (greyed out if they do not work with the controller); everything else is under Other…
+const othersFor = hw => S.allSoftware(D, hw).filter(s => !S.DEFAULT_SW.includes(s));
+function swOptions(hw, sw) {
+  const ok = S.allSoftware(D, hw), others = othersFor(hw);
+  // "(not supported)" only where an official source says so (D.notSupported); otherwise "(not confirmed)".
+  const why = s => (D.notSupported && D.notSupported[s] && D.notSupported[s][hw]) ? "not supported" : "not confirmed";
+  const def = S.DEFAULT_SW.map(s => ok.includes(s) ? `<option value="${esc(s)}">${esc(s)}</option>` : `<option value="${esc(s)}" disabled>${esc(s)} (${why(s)})</option>`).join("");
+  const chosen = sw && !S.DEFAULT_SW.includes(sw) ? `<option value="${esc(sw)}">${esc(sw)}</option>` : "";
+  return `<option value="">Choose software…</option><optgroup label="Main software">${def}</optgroup>${chosen}<option value="__other"${others.length ? "" : " disabled"}>${others.length ? "Other…" : "Other… (none available for this controller)"}</option>`;
+}
+function openOther() {
+  const hw = st.hw, groups = S.group(othersFor(hw), S.supSw);
+  $("dlg-sub").textContent = `Other software that works with ${hw}.`;
+  $("other-list").innerHTML = groups.map(([g, items]) => `<h3>${esc(g)}</h3><div class="opts">${items.map(i => btn(i, st.sw === i)).join("")}</div>`).join("");
+  $("dlg-other").showModal();
+}
+$("other-list").addEventListener("click", ev => { const b = ev.target.closest(".opt"); if (!b) return; st.sw = b.dataset.v; st.os = null; $("dlg-other").close(); draw(); });
 function draw() {
   const { hw, sw } = st;
   fill($("sel-hw"), "Choose controller…", S.menuHardware(D), hw);
   const swEl = $("sel-sw");
-  if (hw) { fill(swEl, "Choose software…", S.menuSoftware(D, hw), sw); swEl.disabled = false; }
+  if (hw) { swEl.innerHTML = swOptions(hw, sw); swEl.value = sw || ""; swEl.disabled = false; }
   else { fill(swEl, "Choose a controller first", [], ""); swEl.disabled = true; }
   const oss = hw && sw ? Object.entries(D.compat[sw][hw].os).filter(([, s]) => OK(s)) : [];
   if (oss.length === 1) st.os = oss[0][0];
@@ -115,7 +134,10 @@ function syncPrompt(c) {
   if (window.PromptGen) PromptGen.mount($("out"), { software: c.sw, hardware: c.hw, system: st.os }, { status: e.os[st.os], note: e.note, src: e.src });
 }
 $("sel-hw").addEventListener("change", ev => { st.hw = ev.target.value || null; st.sw = null; st.os = null; draw(); });
-$("sel-sw").addEventListener("change", ev => { st.sw = ev.target.value || null; st.os = null; draw(); });
+$("sel-sw").addEventListener("change", ev => {
+  if (ev.target.value === "__other") { ev.target.value = st.sw || ""; openOther(); return; }
+  st.sw = ev.target.value || null; st.os = null; draw();
+});
 $("o-os").addEventListener("click", ev => { const b = ev.target.closest(".opt"); if (b) { st.os = b.dataset.v; draw(); } });
 $("restart").addEventListener("click", () => { Object.assign(st, { hw: null, sw: null, os: null, requested: false, outKey: "" }); $("out").innerHTML = ""; $("upd").textContent = ""; draw(); window.scrollTo({ top: 0 }); });
 $("next").addEventListener("click", () => {

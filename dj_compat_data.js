@@ -1,31 +1,52 @@
 // DJ setup reference data. Single source of truth for the selector and reference table.
-// Compiled 11 Dec 2026 from 7 research agents. Rules: see RUN_GUIDE_read_first.md.
+// Compiled 11 Dec 2026 from 7 research agents; updated 12 Dec 2026 from verified research (new_combos_report.json). Rules: see RUN_GUIDE_read_first.md.
 // Status codes: Y = supported, P = partial, U = unknown (no qualifying source).
 // An OS missing from "os" means not supported (official list excludes it, or the software does not run there).
+// notSupported lists pairs an official source explicitly says do not work. Any other pair missing from "compat" is Unknown (absence from a list is not enough).
 
 const DJ_DATA = {
-  compiled: "2026-12-11",
+  compiled: "2026-12-12",
 
   software: {
     "djay": {
-      platforms: ["macOS", "Windows", "iOS", "Android"],
+      platforms: ["macOS","Windows","iOS","Android"],
       minOS: { macOS: "macOS 12", Windows: "Windows 10 22H2", iOS: "iOS/iPadOS 15", Android: "Android 10" },
       minOSSrc: "https://help.algoriddim.com/user-manual/djay-pro-mac/getting-started/requirements"
     },
     "Serato DJ": {
-      platforms: ["macOS", "Windows", "iOS"],
+      platforms: ["macOS","Windows","iOS"],
       minOS: { macOS: "macOS 12 (inferred)", Windows: "Unknown", iOS: "iOS/iPadOS 18.6 (26 recommended)" },
       minOSSrc: "https://serato.com/dj/for-ios/release-notes"
     },
     "Rekordbox": {
-      platforms: ["macOS", "Windows", "iOS", "Android"],
+      platforms: ["macOS","Windows","iOS","Android"],
       minOS: { macOS: "macOS 13", Windows: "Windows 10", iOS: "iOS/iPadOS 17", Android: "Android 13" },
       minOSSrc: "https://rekordbox.com/en/download/"
     },
     "Ableton Live": {
-      platforms: ["macOS", "Windows", "Standalone"],
+      platforms: ["macOS","Windows","Standalone"],
       minOS: { macOS: "macOS 14.8.9 (Live 13) / 11.7.10 (Live 12)", Windows: "Windows 11 24H2 (Live 13) / Windows 10 22H2 (Live 12)", Standalone: "Push 3 Standalone, Live Intro or higher" },
       minOSSrc: "https://www.ableton.com/en/shop/live-13/"
+    },
+    "VirtualDJ": {
+      platforms: ["macOS","Windows"],
+      minOS: { macOS: "Unknown (VirtualDJ's own pages disagree: macOS 10.14/10.15 vs macOS 12 to 27)", Windows: "Windows 10 (1709 or later)" },
+      minOSSrc: "https://www.virtualdj.com/wiki/Minimum system requirements.html"
+    },
+    "Mixxx": {
+      platforms: ["macOS","Windows","Linux"],
+      minOS: { macOS: "macOS 11", Windows: "Windows 10 build 1809", Linux: "Ubuntu 22.04 or later" },
+      minOSSrc: "https://mixxx.org/download/"
+    },
+    "Traktor Play": {
+      platforms: ["macOS","Windows"],
+      minOS: { macOS: "Unknown", Windows: "Unknown" },
+      minOSSrc: "https://docs.native-instruments.com/online-guides/traktor-play-user-guide/en/setting-up-traktor-play"
+    },
+    "Engine DJ": {
+      platforms: ["Standalone"],
+      minOS: { Standalone: "Engine DJ OS on the unit" },
+      minOSSrc: "https://enginedj.com/hardware"
     }
   },
 
@@ -39,7 +60,7 @@ const DJ_DATA = {
       "Pioneer DDJ-REV1": { os: { macOS: "Y", Windows: "Y", iOS: "Y" }, note: "Not on Android list", src: "https://www.algoriddim.com/hardware" },
       "Pioneer DDJ-FLX6": { os: { macOS: "Y", Windows: "Y", iOS: "Y", Android: "U" }, note: "Android not stated", src: "https://www.algoriddim.com/hardware" },
       "Pioneer DDJ-REV7": { os: { macOS: "Y", Windows: "Y", iOS: "P", Android: "U" }, note: "No jog-wheel screens on iOS; Android not stated", src: "https://www.algoriddim.com/hardware" },
-      "Pioneer DDJ-FLX10": { os: { macOS: "P", Windows: "P", iOS: "P" }, note: "No DVS on Windows on Arm; no jog screens on iOS; djay Pro subscription", src: "https://www.algoriddim.com/hardware" },
+      "Pioneer DDJ-FLX10": { os: { macOS: "Y", Windows: "Y", iOS: "P" }, note: "No DVS on Windows on Arm; no jog screens on iOS; djay Pro subscription", src: "https://www.algoriddim.com/hardware" },
       "Pioneer DDJ-GRV6": { os: { macOS: "Y", Windows: "Y", iOS: "Y", Android: "U" }, note: "Listed by AlphaTheta; Android not stated", src: "https://alphatheta.com/en/product/dj-controller/ddj-grv6/black/" },
       "Pioneer DDJ-1000": { os: { macOS: "Y", Windows: "Y" }, note: "Not on iOS/Android lists", src: "https://www.algoriddim.com/hardware" },
       "Pioneer DDJ-800": { os: { macOS: "P", Windows: "P" }, note: "No jog screens, some FX missing", src: "https://www.algoriddim.com/hardware" },
@@ -57,11 +78,15 @@ const DJ_DATA = {
       "NI Traktor Kontrol S4 MK3": { os: { macOS: "P", Windows: "P" }, note: "Unofficial user-made HID-to-MIDI bridge (beta) only", src: "https://community.algoriddim.com/t/hid-midi-bridge-for-traktor-s4-mk3/43609" },
       "No controller (laptop keyboard/mouse)": { os: { macOS: "Y", Windows: "Y" }, note: "Pre-cue needs Split Output and a split cable", src: "https://help.algoriddim.com/user-manual/djay-pro-mac/settings/shortcuts" },
       "iPad (touch, no controller)": { os: { iOS: "Y" }, note: "Pre-cue needs Split Output, split cable and PRO", src: "https://help.algoriddim.com/topic/first-steps/audio-setup" },
-      "Android device (touch, no controller)": { os: { Android: "Y" }, note: "Pre-cue needs Split Output, split cable and PRO", src: "https://help.algoriddim.com/topic/first-steps/audio-setup?os=android" }
+      "Android device (touch, no controller)": { os: { Android: "Y" }, note: "Pre-cue needs Split Output, split cable and PRO", src: "https://help.algoriddim.com/topic/first-steps/audio-setup?os=android" },
+      "Numark NS4FX": { os: { macOS: "P", Windows: "P" }, note: "Numark names djay Pro AI as compatible; neither Numark nor Algoriddim states the OS", src: "https://www.numark.com/product/ns4fx" },
+      "Reloop Mixtour Pro": { os: { macOS: "Y", Windows: "Y", iOS: "Y", Android: "Y" }, note: "", src: "https://www.reloop.com/reloop-mixtour-pro" },
+      "Reloop Buddy": { os: { macOS: "Y", Windows: "Y", iOS: "Y", Android: "Y" }, note: "", src: "https://www.reloop.com/reloop-buddy" },
+      "Reloop Ready": { os: { iOS: "Y" }, note: "iOS plug-and-play; other platforms not stated by Reloop", src: "https://www.reloop.com/reloop-ready" },
+      "Reloop Mixon 4": { os: { macOS: "Y", iOS: "Y" }, note: "Reloop lists macOS and iOS only", src: "https://www.reloop.com/reloop-mixon-4" }
     },
-
     "Serato DJ": {
-      "Pioneer DDJ-FLX4": { os: { macOS: "Y", Windows: "Y", iOS: "Y" }, note: "Unlocks Lite free; Pro paid", src: "https://serato.com/dj/hardware/pioneer-ddj-flx4" },
+      "Pioneer DDJ-FLX4": { os: { macOS: "P", Windows: "P", iOS: "Y" }, note: "Serato DJ Lite unlocked free; Pro is a paid upgrade", src: "https://serato.com/dj/hardware/pioneer-ddj-flx4" },
       "Pioneer DDJ-FLX2": { os: { macOS: "Y", Windows: "Y", iOS: "U" }, note: "Listed by AlphaTheta; iOS not stated", src: "https://alphatheta.com/en/product/dj-controller/ddj-flx2/black/" },
       "Pioneer DDJ-400": { os: { macOS: "Y", Windows: "Y", iOS: "Y" }, note: "", src: "https://serato.com/dj/for-ios/release-notes" },
       "Pioneer DDJ-REV1": { os: { macOS: "Y", Windows: "Y", iOS: "Y" }, note: "", src: "https://serato.com/dj/for-ios/release-notes" },
@@ -85,14 +110,25 @@ const DJ_DATA = {
       "NI Traktor Kontrol S3": { os: { macOS: "Y", Windows: "Y", iOS: "U" }, note: "Serato sources conflict on iOS", src: "https://the-drop.serato.com/announcements/a-new-era-of-hardware-support/" },
       "Ableton Push / Akai APC (MIDI)": { os: { macOS: "P", Windows: "P", iOS: "U" }, note: "Generic MIDI mapping only, as a secondary controller", src: "https://support.serato.com/hc/en-us/articles/209377487-MIDI-mapping-with-Serato-DJ" },
       "No controller (laptop keyboard/mouse)": { os: { macOS: "Y", Windows: "Y" }, note: "Lite Practice Mode: 2 virtual decks", src: "https://serato.com/dj/lite" },
-      "iPad (touch, no controller)": { os: { iOS: "Y" }, note: "Recommended: iPad Air 2020, iPad 2022, iPad M5 2025", src: "https://serato.com/dj/for-ios/getting-started" }
+      "iPad (touch, no controller)": { os: { iOS: "Y" }, note: "Recommended: iPad Air 2020, iPad 2022, iPad M5 2025", src: "https://serato.com/dj/for-ios/getting-started" },
+      "Pioneer DDJ-FLX6": { os: { macOS: "Y", Windows: "Y" }, note: "Serato DJ Pro unlocked free with the controller", src: "https://serato.com/dj/hardware/pioneer-ddj-flx6" },
+      "Pioneer DDJ-1000SRT": { os: { macOS: "Y", Windows: "Y" }, note: "Serato DJ Pro unlocked free; this is the Serato version of the DDJ-1000", src: "https://serato.com/dj/hardware/pioneer-ddj-1000srt" },
+      "Pioneer XDJ-RX3": { os: { macOS: "Y", Windows: "Y" }, note: "Serato DJ Pro; OS taken from Serato's Mac and PC download page", src: "https://serato.com/dj/hardware" },
+      "Pioneer XDJ-XZ": { os: { macOS: "Y", Windows: "Y" }, note: "Serato DJ Pro; OS taken from Serato's Mac and PC download page", src: "https://serato.com/dj/hardware" },
+      "Pioneer OPUS-QUAD": { os: { macOS: "Y", Windows: "Y" }, note: "Serato DJ Pro; OS taken from Serato's Mac and PC download page", src: "https://serato.com/dj/hardware" },
+      "Pioneer OMNIS-DUO": { os: { macOS: "Y", Windows: "Y" }, note: "Serato DJ Lite free; Pro is a paid upgrade", src: "https://serato.com/dj/hardware/alphatheta-omnis-duo" },
+      "NI Traktor Kontrol Z2": { os: { macOS: "Y", Windows: "Y" }, note: "HID mode or Serato DVS needs a full Serato DJ Pro licence", src: "https://serato.com/dj/hardware/native-instruments-traktor-kontrol-z2" },
+      "Denon DJ MCX8000": { os: { macOS: "Y", Windows: "Y" }, note: "Serato DJ Pro", src: "https://serato.com/dj/hardware/denon-dj-mcx8000" },
+      "Denon DJ MC4000": { os: { macOS: "Y", Windows: "Y" }, note: "Serato DJ Lite free; Pro is a paid upgrade", src: "https://serato.com/dj/hardware/denon-dj-mc4000" },
+      "Denon DJ MC6000MK2": { os: { macOS: "Y", Windows: "Y" }, note: "Serato DJ Lite free; Pro needed for HID or DVS", src: "https://serato.com/dj/hardware/denon-dj-mc6000mk2" },
+      "Reloop Ready": { os: { macOS: "Y", Windows: "Y" }, note: "Serato DJ Lite included; Pro is a paid upgrade", src: "https://www.reloop.com/reloop-ready" },
+      "Reloop Mixon 4": { os: { macOS: "Y", Windows: "Y" }, note: "Serato DJ Pro (Mac/PC)", src: "https://www.reloop.com/reloop-mixon-4" }
     },
-
     "Rekordbox": {
       "Pioneer DDJ-FLX4": { os: { macOS: "Y", Windows: "Y", iOS: "Y", Android: "Y" }, note: "Mobile: USB-C or Bluetooth", src: "https://rekordbox.com/en/support/faq/connecting-to-dj-units/" },
       "Pioneer DDJ-FLX2": { os: { macOS: "Y", Windows: "Y", iOS: "Y", Android: "Y" }, note: "", src: "https://rekordbox.com/en/support/faq/connecting-to-dj-units/" },
       "Pioneer DDJ-200": { os: { macOS: "Y", Windows: "Y", iOS: "Y", Android: "Y" }, note: "", src: "https://rekordbox.com/en/support/faq/connecting-to-dj-units/" },
-      "Pioneer DDJ-GRV6": { os: { macOS: "Y", Windows: "Y", iOS: "P", Android: "P" }, note: "iOS: USB only, channels 1-2. Android: sources conflict on USB-C", src: "https://rekordbox.com/en/support/faq/connecting-to-dj-units-android" },
+      "Pioneer DDJ-GRV6": { os: { macOS: "Y", Windows: "Y", iOS: "Y", Android: "Y" }, note: "iOS: USB only, channels 1-2. Android: sources conflict on USB-C", src: "https://rekordbox.com/en/support/faq/connecting-to-dj-units-android" },
       "Pioneer DDJ-FLX10": { os: { macOS: "Y", Windows: "Y" }, note: "Not on mobile list", src: "https://rekordbox.com/en/support/hardware-unlock" },
       "Pioneer DDJ-FLX6-GT": { os: { macOS: "Y", Windows: "Y" }, note: "Not on mobile list", src: "https://rekordbox.com/en/support/hardware-unlock" },
       "Pioneer DDJ-400": { os: { macOS: "Y", Windows: "Y" }, note: "Not on mobile list", src: "https://rekordbox.com/en/support/hardware-unlock" },
@@ -104,9 +140,13 @@ const DJ_DATA = {
       "Pioneer DDJ-XP2": { os: { macOS: "Y", Windows: "Y" }, note: "Not on mobile list", src: "https://rekordbox.com/en/support/hardware-unlock" },
       "No controller (laptop keyboard/mouse)": { os: { macOS: "P", Windows: "P" }, note: "Keyboard control needs a subscription plan", src: "https://rekordbox.com/en/support/faq/mixpoint-link-7/" },
       "iPad (touch, no controller)": { os: { iOS: "Y" }, note: "Free Lite Mode is limited", src: "https://rekordbox.com/en/support/faq/about-ios/" },
-      "Android device (touch, no controller)": { os: { Android: "Y" }, note: "Lite Mode has no cues, loops, EQ or recording", src: "https://rekordbox.com/en/support/faq/about-android" }
+      "Android device (touch, no controller)": { os: { Android: "Y" }, note: "Lite Mode has no cues, loops, EQ or recording", src: "https://rekordbox.com/en/support/faq/about-android" },
+      "Pioneer DDJ-FLX6": { os: { macOS: "Y", Windows: "Y" }, note: "", src: "https://rekordbox.com/en/support/hardware-unlock" },
+      "Pioneer XDJ-RX3": { os: { macOS: "Y", Windows: "Y" }, note: "All-in-one system; Hardware Unlock", src: "https://rekordbox.com/en/support/link/" },
+      "Pioneer XDJ-XZ": { os: { macOS: "Y", Windows: "Y" }, note: "All-in-one system; Hardware Unlock", src: "https://rekordbox.com/en/support/link/" },
+      "Pioneer OPUS-QUAD": { os: { macOS: "Y", Windows: "Y" }, note: "All-in-one system; Hardware Unlock", src: "https://rekordbox.com/en/support/link/" },
+      "Pioneer OMNIS-DUO": { os: { macOS: "Y", Windows: "Y" }, note: "All-in-one system; Hardware Unlock", src: "https://rekordbox.com/en/support/link/" }
     },
-
     "Ableton Live": {
       "Ableton Push 2": { os: { macOS: "Y", Windows: "Y" }, note: "Needs Live 9.5+", src: "https://help.ableton.com/hc/articles/115000036770" },
       "Ableton Push 3 (tethered)": { os: { macOS: "Y", Windows: "Y" }, note: "Needs Live 11.3+ (Intro or higher)", src: "https://help.ableton.com/hc/articles/115000036770" },
@@ -117,6 +157,35 @@ const DJ_DATA = {
       "NI Traktor Kontrol S2 MK3": { os: { macOS: "P", Windows: "P" }, note: "MIDI mode and manual mapping only", src: "https://support.native-instruments.com/support/solutions/articles/69000879498-how-to-use-your-traktor-kontrol-device-as-a-midi-controller-with-ableton-live" },
       "NI Traktor Kontrol S3": { os: { macOS: "P", Windows: "P" }, note: "MIDI mode and manual mapping only", src: "https://support.native-instruments.com/support/solutions/articles/69000879498-how-to-use-your-traktor-kontrol-device-as-a-midi-controller-with-ableton-live" },
       "No controller (laptop keyboard/mouse)": { os: { macOS: "Y", Windows: "Y" }, note: "", src: "https://www.ableton.com/en/shop/live-13/" }
+    },
+    "VirtualDJ": {
+      "Numark NS4FX": { os: { macOS: "Y", Windows: "Y" }, note: "Numark page names Virtual DJ as compatible", src: "https://www.numark.com/product/ns4fx" }
+    },
+    "Mixxx": {
+      "Pioneer DDJ-FLX4": { os: { macOS: "Y", Windows: "Y", Linux: "Y" }, note: "Listed in the Mixxx 2.5 controller list (no per-OS notes)", src: "https://manual.mixxx.org/2.5/en/hardware/manuals.html" },
+      "Pioneer DDJ-400": { os: { macOS: "Y", Windows: "Y", Linux: "Y" }, note: "Listed in the Mixxx 2.5 controller list (no per-OS notes)", src: "https://manual.mixxx.org/2.5/en/hardware/manuals.html" },
+      "Pioneer DDJ-SB3": { os: { macOS: "Y", Windows: "Y", Linux: "Y" }, note: "Listed in the Mixxx 2.5 controller list (no per-OS notes)", src: "https://manual.mixxx.org/2.5/en/hardware/manuals.html" },
+      "NI Traktor Kontrol S3": { os: { macOS: "Y", Windows: "Y", Linux: "Y" }, note: "Listed in the Mixxx 2.5 controller list (no per-OS notes)", src: "https://manual.mixxx.org/2.5/en/hardware/manuals.html" },
+      "NI Traktor Kontrol S4 MK3": { os: { macOS: "Y", Windows: "Y", Linux: "Y" }, note: "Listed in the Mixxx 2.5 controller list (no per-OS notes)", src: "https://manual.mixxx.org/2.5/en/hardware/manuals.html" },
+      "Numark Mixtrack Pro FX": { os: { macOS: "Y", Windows: "Y", Linux: "Y" }, note: "Listed in the Mixxx 2.5 controller list (no per-OS notes)", src: "https://manual.mixxx.org/2.5/en/hardware/manuals.html" },
+      "Numark Mixtrack Platinum FX": { os: { macOS: "Y", Windows: "Y", Linux: "Y" }, note: "Listed in the Mixxx 2.5 controller list (no per-OS notes)", src: "https://manual.mixxx.org/2.5/en/hardware/manuals.html" },
+      "Denon DJ MC7000": { os: { macOS: "Y", Windows: "Y", Linux: "Y" }, note: "Listed in the Mixxx 2.5 controller list (no per-OS notes)", src: "https://manual.mixxx.org/2.5/en/hardware/manuals.html" },
+      "Hercules DJControl Inpulse 300": { os: { macOS: "Y", Windows: "Y", Linux: "Y" }, note: "Listed in the Mixxx 2.5 controller list (no per-OS notes)", src: "https://manual.mixxx.org/2.5/en/hardware/manuals.html" },
+      "Hercules DJControl Inpulse 500": { os: { macOS: "Y", Windows: "Y", Linux: "Y" }, note: "Listed in the Mixxx 2.5 controller list (no per-OS notes)", src: "https://manual.mixxx.org/2.5/en/hardware/manuals.html" }
+    },
+    "Traktor Play": {
+      "Pioneer DDJ-FLX2": { os: { macOS: "Y", Windows: "Y" }, note: "Free Traktor Play, not Traktor Pro. On Windows 11 audio may need WASAPI Exclusive (NI says a fix is coming)", src: "https://www.pioneerdj.com/en/news/2025/ddj-flx2-and-ddj-flx4-support-traktor-play" },
+      "Pioneer DDJ-FLX4": { os: { macOS: "Y", Windows: "Y" }, note: "Free Traktor Play, not Traktor Pro. On Windows 11 audio may need WASAPI Exclusive (NI says a fix is coming)", src: "https://www.pioneerdj.com/en/news/2025/ddj-flx2-and-ddj-flx4-support-traktor-play" }
+    },
+    "Engine DJ": {
+      "Denon DJ Prime 2": { os: { Standalone: "Y" }, note: "Standalone only; does not control Engine Desktop (older Denon FAQ)", src: "https://support.enginedj.com/support/solutions/articles/69000809599-denon-dj-prime-2-frequently-asked-questions" }
+    }
+  },
+
+  // notSupported[software][controller] = { note, src }: explicit negatives only (an official page that says so).
+  notSupported: {
+    "Serato DJ": {
+      "Denon DJ Prime 2": { note: "Denon's support table marks the Prime 2 not compatible with Serato", src: "https://support.denondj.com/en/support/solutions/articles/69000814470-virtual-dj-serato-compatibility-for-engine-hardware" }
     }
   },
 
