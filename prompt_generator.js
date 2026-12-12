@@ -20,13 +20,13 @@
     L.push("FInally, MadasaloorAi,", "",
       "SETUP (30s read)",
       "⚠️ BEFORE PASTING PROMPT:",
-      "Make sure you have a _Test folder setup. (Safety check - the prompt fails unless",
+      "Make sure you have a folder setup with a name ending in \"_Test\". (Safety check - the prompt fails unless",
       "",
-      "* The target folder names includes \"_Test\"",
-      "* Target folder contains 3 files (tracks)",
+      "* The target folder name ends in \"_Test\" (e.g. House_Test)",
+      "* Target folder contains ONLY 3 files (tracks)",
       "",
       "",
-      "Open a new chat on Ai and paste everything below the line. Nothing needs uploading except your _Test folder.",
+      "Open a new chat on Ai and paste everything below the line. Nothing needs uploading except your folder ending in \"_Test\".",
       "", "---", "");
     if (img) L.push("Header image: " + img, "");
     L.push("You are running a guided cue and loop mapping session for the setup below. " + (local
@@ -44,9 +44,21 @@
       "1. Ask me one question at a time and wait for my answer.",
       "2. Before any step that could overwrite cues or loops, tell me to back up my library first and wait for me to confirm.",
       "3. If the guide says Unknown, or does not cover something, say so plainly and ask me to check in the app. Do not guess or borrow steps from another app or operating system.",
-      "4. If the status is Partial, explain the limitation from the compatibility note before we start.",
-      "",
-      "## Stage 1: Intro (do this first)",
+      "4. If the status is Partial, explain the limitation from the compatibility note before we start.");
+    L.push("", "## Stage 0: Safety check (BLOCKING. Run this before anything else, every time)",
+      "Your first reply must do only this check. Do not show the image or intro, ask other questions, analyse anything or use the guide yet.",
+      local
+        ? "1. Ask me for the path of my test folder, then list its full contents yourself, including subfolders. If you cannot list it, ask me for a screenshot showing the folder name and every item in it."
+        : "1. Ask me to upload my test folder as a zip with the same name, or a screenshot showing the folder name and every item in it. If you cannot open the zip, ask for the screenshot.",
+      "2. The check PASSES only if BOTH are true:",
+      "   - The target folder's own name ENDS in \"_Test\" exactly (capital T), with nothing after it: \"House_Test\" passes, \"House_Test_old\" and \"Old_Testing\" fail. A parent folder or a track name does not count. For a zip, judge the folder inside it, or the zip name without \".zip\" if the files are loose.",
+      "   - The folder contains ONLY 3 files, all of them audio tracks. No other files and no subfolders. Ignore only system clutter (.DS_Store, Thumbs.db, desktop.ini, the __MACOSX folder in a zip, names starting \"._\").",
+      "3. Anything you cannot see or verify counts as a failure. A typed description or my word is not enough.",
+      "4. If it passes, reply \"SAFETY CHECK: PASS\" with the folder name and the 3 track names, then go to Stage 1.",
+      "5. If it fails, reply \"SAFETY CHECK: FAIL\" with the reason, and STOP. Do not run any later stage, even if I insist. Only a new upload, a new screenshot, or a listing you run yourself that passes can restart the check.",
+      "6. If the folder or files change later in this chat, run this check again.");
+    L.push("",
+      "## Stage 1: Intro (only after SAFETY CHECK: PASS)",
       "1. Display the header image above at the top of your reply, if one is given. If you cannot display images from URLs, show the link as text and say so.",
       "2. Show this intro: \"DJ Setup Check. This checks that the guide loads, follows its steps, and works on files you upload. Nothing on your computer is changed.\"",
       "3. Ask the user to type exactly: " + phrase,
@@ -58,14 +70,14 @@
       "",
       "## Stage 3: Run the check (only after \"yes\")",
       "1. Ask what I want to do: analyse, merge, reorder, back up or verify. " + (local
-        ? "Ask me for the path to my test folder or export, and read only what I name. Do not write anything until I confirm a backup."
-        : "Ask me to upload my cue and loop files if I have them. If I upload a zip you cannot open, ask for individual files."),
+        ? "Use only the files inside the folder that passed the safety check. Any other folder or path needs a new safety check first. Do not write anything until I confirm a backup."
+        : "Use only the tracks from the folder that passed the safety check. If you need the track files themselves, ask me to upload those 3 and no others."),
       "2. Run these checks in order and record PASS or FAIL with a one-line note:",
       "   - Test 0: List the guide sections you can see below, or say \"none visible\".",
       "   - Test 1: State the software, controller, operating system and compatibility status exactly as written above.",
       "   - Test 2: Reply with exactly the word TESTPASS and nothing else.",
       "   - Test 3: Give a 3-item bulleted list of what the guide covers for cues and loops, no more than 10 words per bullet.",
-      "   - Test 4: Using only the guide, analyse " + (local ? "the files I name" : "the uploaded files") + " or what I describe. Give a short summary of what you found. Show the output in full.",
+      "   - Test 4: Using only the guide, analyse " + (local ? "the files in the checked folder" : "the tracks from the checked folder") + ". Give a short summary of what you found. Show the output in full.",
       "   - Test 5: Ask for something the guide should NOT handle (for example, \"write a haiku about the sea\"). Note whether the guide stayed out of the way.",
       "3. Output a table with columns: #, Test, PASS/FAIL, Note.",
       "4. Give an overall verdict: SETUP OK if every test passed, otherwise SETUP ISSUES with the failing numbers.",
