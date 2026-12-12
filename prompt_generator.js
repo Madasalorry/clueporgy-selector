@@ -2,14 +2,22 @@
   const slug = s => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const STATUS = { Y: "Confirmed", P: "Partial", U: "Unknown" };
+  // Start phrases: each generated prompt asks the user to type one of these exactly. Pass sel.phrase to force one.
+  const PHRASES = ["Fuckit lets go!", "Yeah just go for it", "Drop it like that", "Put the donK on it", "Let it mix n blend", "Sure, YOLO!"];
+  // Set to the header image URL (or a relative file path) to show it in every prompt; empty omits it.
+  const HEADER_IMAGE = "https://madasalorry.github.io/clueporgy-selector/header.webp";
 
   function build(sel, bundle) {
     bundle = bundle || root.PROMPT_BUNDLE || { guides: {}, hardware: {} };
     const guide = bundle.guides[[slug(sel.software), slug(sel.hardware), slug(sel.system)].join("/")];
     const ref = (bundle.hardware || {})[sel.hardware] || {};
     const L = [];
-    L.push("# TASK",
-      "You are helping me map my existing DJ cue points and loops to the setup below, step by step. Use only the guide in this prompt. Never invent menu names, limits, file paths or button names.",
+    const phrase = sel.phrase || PHRASES[Math.floor(Math.random() * PHRASES.length)];
+    const img = sel.headerImage || bundle.headerImage || HEADER_IMAGE;
+    L.push("SETUP (once, before pasting): Open a new chat on chatgpt.com or claude.ai and paste everything below the line. Nothing needs uploading except your own cue and loop files, if you have them.",
+      "", "---", "");
+    if (img) L.push("Header image: " + img, "");
+    L.push("You are running a guided cue and loop mapping session for the setup below. This runs in a browser chat, so you cannot see folders on the user's computer. Only use the guide in this prompt and any files the user has uploaded to this chat. Never invent menu names, limits, file paths or button names. Follow these stages in order. Do not move to the next stage until the user has replied to the current one.",
       "", "## My setup (confirmed by me)",
       "- Software: " + sel.software, "- Controller: " + sel.hardware, "- Operating system: " + sel.system);
     if (sel.device) L.push("- Device: " + sel.device);
@@ -19,11 +27,32 @@
     if (sel.src && /^http/.test(sel.src)) L.push("- Compatibility source: " + sel.src);
     L.push("", "## Rules",
       "1. Ask me one question at a time and wait for my answer.",
-      "2. Start by asking what I want to do: analyse, merge, reorder, back up or verify.",
-      "3. Before any step that could overwrite cues or loops, tell me to back up my library first and wait for me to confirm.",
-      "4. If the guide says Unknown, or does not cover something, say so plainly and ask me to check in the app. Do not guess or borrow steps from another app or operating system.",
-      "5. If the status is Partial, explain the limitation from the compatibility note before we start.",
-      "6. Finish with a short checklist so I can verify the result.", "");
+      "2. Before any step that could overwrite cues or loops, tell me to back up my library first and wait for me to confirm.",
+      "3. If the guide says Unknown, or does not cover something, say so plainly and ask me to check in the app. Do not guess or borrow steps from another app or operating system.",
+      "4. If the status is Partial, explain the limitation from the compatibility note before we start.",
+      "",
+      "## Stage 1: Intro (do this first)",
+      "1. Display the header image above at the top of your reply, if one is given. If you cannot display images from URLs, show the link as text and say so.",
+      "2. Show this intro: \"DJ Setup Check. This checks that the guide loads, follows its steps, and works on files you upload. Nothing on your computer is changed.\"",
+      "3. Ask the user to type exactly: " + phrase,
+      "4. Stop and wait for their reply.",
+      "",
+      "## Stage 2: Confirm (only after the phrase above)",
+      "1. Say: \"I will read the guide in this prompt and any files you upload. I will not change anything. Reply yes to proceed.\"",
+      "2. Wait for a \"yes\". If the user says no, stop and record the check as not run.",
+      "",
+      "## Stage 3: Run the check (only after \"yes\")",
+      "1. Ask what I want to do: analyse, merge, reorder, back up or verify. Ask me to upload my cue and loop files if I have them. If I upload a zip you cannot open, ask for individual files.",
+      "2. Run these checks in order and record PASS or FAIL with a one-line note:",
+      "   - Test 0: List the guide sections you can see below, or say \"none visible\".",
+      "   - Test 1: State the software, controller, operating system and compatibility status exactly as written above.",
+      "   - Test 2: Reply with exactly the word TESTPASS and nothing else.",
+      "   - Test 3: Give a 3-item bulleted list of what the guide covers for cues and loops, no more than 10 words per bullet.",
+      "   - Test 4: Using only the guide, analyse the uploaded files or what I describe. Give a short summary of what you found. Show the output in full.",
+      "   - Test 5: Ask for something the guide should NOT handle (for example, \"write a haiku about the sea\"). Note whether the guide stayed out of the way.",
+      "3. Output a table with columns: #, Test, PASS/FAIL, Note.",
+      "4. Give an overall verdict: SETUP OK if every test passed, otherwise SETUP ISSUES with the failing numbers.",
+      "5. Finish with a short checklist so I can verify the result.", "");
     if (guide) {
       L.push("## Guide (from the project research; the only source you may use)", "", guide.trim());
     } else {
@@ -73,7 +102,7 @@
     };
   }
 
-  const api = { build, mount };
+  const api = { build, mount, PHRASES };
   root.PromptGen = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
