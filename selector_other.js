@@ -63,5 +63,18 @@
     if (h) h.onchange = () => { answers.otherHw = h.value || undefined; answers.otherSw = undefined; render(); };
     if (w) w.onchange = () => { answers.otherSw = w.value || undefined; render(); };
   }
-  root.SelOther = { TOP15, isTop, valid, topHardware, topSoftware, otherHardware, otherSoftware, group, supHw, supSw, step, html, bind };
+  // Full dropdown menus: every valid combination, with the popular (top 15) items first, then supplier sections.
+  const allSoftware = (data, hw, os) => Object.keys(data.compat).filter(s => valid(data, hw, s, os));
+  const allHardware = (data, os) => uniq(Object.values(data.compat).flatMap(t => Object.keys(t))).filter(h => allSoftware(data, h, os).length);
+  function menuHardware(data) {
+    const top = topHardware(data);
+    const rest = group(allHardware(data).filter(h => !top.includes(h)), supHw);
+    return (top.length ? [["Popular", top]] : []).concat(rest);
+  }
+  function menuSoftware(data, hw) {
+    const top = topSoftware(data, { hw });
+    const rest = group(allSoftware(data, hw).filter(s => !top.includes(s)), supSw);
+    return (top.length ? [["Popular", top]] : []).concat(rest);
+  }
+  root.SelOther = { opts, allHardware, allSoftware, menuHardware, menuSoftware, TOP15, isTop, valid, topHardware, topSoftware, otherHardware, otherSoftware, group, supHw, supSw, step, html, bind };
 })(typeof window !== "undefined" ? window : globalThis);
