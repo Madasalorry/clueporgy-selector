@@ -117,7 +117,7 @@
       if (box.querySelector("#pg-yes").disabled) return;
       const text = build(sel);
       const out = box.querySelector("#pg-out");
-      out.innerHTML = `<h2>Your prompt</h2>${sel.status === "Y" ? "" : `<p class="note">Status is ${esc(STATUS[sel.status] || "Unknown")}: the prompt tells the AI not to guess.</p>`}<textarea readonly style="width:100%;min-height:280px;font:12px monospace"></textarea><div class="nav"><button id="pg-copy">Copy prompt</button><button class="go" id="pg-dl">Download .md</button></div><p class="note" id="pg-msg"></p>`;
+      out.innerHTML = `<h2>Your prompt</h2>${sel.status === "Y" ? "" : `<p class="note">Status is ${esc(STATUS[sel.status] || "Unknown")}: the prompt tells the AI not to guess.</p>`}<textarea readonly style="width:100%;min-height:280px;font:12px monospace"></textarea><div class="nav"><button id="pg-copy" style="background:var(--green,#16a865);border-color:var(--green,#16a865);color:#fff;font-weight:600">Copy prompt</button><button class="go" id="pg-dl">Download .md</button></div><p class="note" id="pg-msg"></p>`;
       const ta = out.querySelector("textarea");
       ta.value = text;
       const done = () => { out.querySelector("#pg-msg").textContent = "Copied."; };
