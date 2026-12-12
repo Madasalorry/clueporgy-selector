@@ -7,6 +7,8 @@
   // Set to the header image URL (or a relative file path) to show it in every prompt; empty omits it.
   const HEADER_IMAGE = "https://madasalorry.github.io/clueporgy-selector/header.webp";
 
+  const AI_SITE = { ChatGPT: "chatgpt.com", Claude: "claude.ai", Grok: "grok.com", Gemini: "gemini.google.com" };
+
   function build(sel, bundle) {
     bundle = bundle || root.PROMPT_BUNDLE || { guides: {}, hardware: {} };
     const guide = bundle.guides[[slug(sel.software), slug(sel.hardware), slug(sel.system)].join("/")];
@@ -14,14 +16,20 @@
     const L = [];
     const phrase = sel.phrase || PHRASES[Math.floor(Math.random() * PHRASES.length)];
     const img = sel.headerImage || bundle.headerImage || HEADER_IMAGE;
-    L.push("SETUP (once, before pasting): Open a new chat on chatgpt.com or claude.ai and paste everything below the line. Nothing needs uploading except your own cue and loop files, if you have them.",
+    const ai = sel.ai, local = sel.mode === "Local";
+    L.push(local
+      ? "SETUP (once, before pasting): Open " + (ai || "your AI") + " on your computer (the desktop app, or its command-line tool if you use one) in a new session. Point it only at a test folder with a few copied tracks, never your main library. Paste everything below the line."
+      : "SETUP (once, before pasting): Open a new chat on " + (AI_SITE[ai] || "chatgpt.com or claude.ai") + " and paste everything below the line. Nothing needs uploading except your own cue and loop files, if you have them.",
       "", "---", "");
     if (img) L.push("Header image: " + img, "");
-    L.push("You are running a guided cue and loop mapping session for the setup below. This runs in a browser chat, so you cannot see folders on the user's computer. Only use the guide in this prompt and any files the user has uploaded to this chat. Never invent menu names, limits, file paths or button names. Follow these stages in order. Do not move to the next stage until the user has replied to the current one.",
+    L.push("You are running a guided cue and loop mapping session for the setup below. " + (local
+      ? "This runs in a local app on the user's computer, so you may be able to read files the user gives you access to. Only read files the user names, only inside a test copy, and never write, move or delete anything until the user has confirmed a backup exists. Only use the guide in this prompt and the files the user names. "
+      : "This runs in a browser chat, so you cannot see folders on the user's computer. Only use the guide in this prompt and any files the user has uploaded to this chat. ") + "Never invent menu names, limits, file paths or button names. Follow these stages in order. Do not move to the next stage until the user has replied to the current one.",
       "", "## My setup (confirmed by me)",
       "- Software: " + sel.software, "- Controller: " + sel.hardware, "- Operating system: " + sel.system);
     if (sel.device) L.push("- Device: " + sel.device);
     if (sel.goal) L.push("- Goal: " + sel.goal);
+    if (ai || sel.mode) L.push("- AI: " + [ai, sel.mode === "Local" ? "local app" : sel.mode === "Web" ? "web chat" : ""].filter(Boolean).join(", "));
     L.push("- Compatibility status: " + (STATUS[sel.status] || "Unknown"));
     if (sel.note) L.push("- Compatibility note: " + sel.note);
     if (sel.src && /^http/.test(sel.src)) L.push("- Compatibility source: " + sel.src);
@@ -42,13 +50,15 @@
       "2. Wait for a \"yes\". If the user says no, stop and record the check as not run.",
       "",
       "## Stage 3: Run the check (only after \"yes\")",
-      "1. Ask what I want to do: analyse, merge, reorder, back up or verify. Ask me to upload my cue and loop files if I have them. If I upload a zip you cannot open, ask for individual files.",
+      "1. Ask what I want to do: analyse, merge, reorder, back up or verify. " + (local
+        ? "Ask me for the path to my test folder or export, and read only what I name. Do not write anything until I confirm a backup."
+        : "Ask me to upload my cue and loop files if I have them. If I upload a zip you cannot open, ask for individual files."),
       "2. Run these checks in order and record PASS or FAIL with a one-line note:",
       "   - Test 0: List the guide sections you can see below, or say \"none visible\".",
       "   - Test 1: State the software, controller, operating system and compatibility status exactly as written above.",
       "   - Test 2: Reply with exactly the word TESTPASS and nothing else.",
       "   - Test 3: Give a 3-item bulleted list of what the guide covers for cues and loops, no more than 10 words per bullet.",
-      "   - Test 4: Using only the guide, analyse the uploaded files or what I describe. Give a short summary of what you found. Show the output in full.",
+      "   - Test 4: Using only the guide, analyse " + (local ? "the files I name" : "the uploaded files") + " or what I describe. Give a short summary of what you found. Show the output in full.",
       "   - Test 5: Ask for something the guide should NOT handle (for example, \"write a haiku about the sea\"). Note whether the guide stayed out of the way.",
       "3. Output a table with columns: #, Test, PASS/FAIL, Note.",
       "4. Give an overall verdict: SETUP OK if every test passed, otherwise SETUP ISSUES with the failing numbers.",

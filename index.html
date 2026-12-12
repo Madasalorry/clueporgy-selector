@@ -64,7 +64,12 @@ button:focus-visible,.opt:focus-visible,input:focus-visible,select:focus-visible
     <section class="step" id="s-sw"><h3><span class="n">2</span> DJ software</h3><select id="sel-sw" aria-label="DJ software"></select><p class="note" style="margin-top:8px">The four main apps are always listed; ones that do not work with your controller are greyed out. Use Other… for more.</p></section>
     <section class="step" id="s-os"><h3><span class="n">3</span> Operating system</h3><div class="opts" id="o-os"></div></section>
   </div>
-  <div class="bar"><div id="sum" class="note">Choose your controller to start.</div><div style="display:flex;gap:10px"><button id="restart">Start over</button><button class="go" id="next" disabled>Get my prompt</button></div></div>
+  <div class="bar"><div id="sum" class="note">Choose your controller to start.</div></div>
+  <section class="step off" id="s-ai"><h3><span class="n">4</span> AI model</h3>
+    <p class="note" style="margin-bottom:6px">Where will you run it?</p><div class="opts" id="o-mode"></div>
+    <p class="note" style="margin:14px 0 6px">Which AI?</p><div class="opts" id="o-ai"></div>
+  </section>
+  <div class="bar"><div id="ainote" class="note"></div><div style="display:flex;gap:10px"><button id="restart">Start over</button><button class="go" id="next" disabled>Get my prompt</button></div></div>
   <p class="note" id="upd" role="status"></p>
   <div id="out"></div>
   <p class="note">Statuses come from the researched reference data. <span class="pill Y">Supported</span><span class="pill P">Partial</span> Always check the linked source before relying on a result.</p>
@@ -81,7 +86,8 @@ const D = DJ_DATA, S = SelOther, $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const OK = s => s === "Y" || s === "P";
 const LABEL = { Y: "Supported", P: "Partial" };
-const st = { hw: null, sw: null, os: null, requested: false, outKey: "" };
+const MODES = ["Local", "Web"], AIS = ["ChatGPT", "Claude", "Grok", "Gemini"];
+const st = { hw: null, sw: null, os: null, mode: null, ai: null, requested: false, outKey: "" };
 const btn = (v, sel, extra) => `<button class="opt" aria-pressed="${sel}" data-v="${esc(v)}">${esc(v)}${extra ? `<small>${esc(extra)}</small>` : ""}</button>`;
 const fill = (el, ph, groups, val) => { el.innerHTML = `<option value="">${esc(ph)}</option>` + S.opts(groups); el.value = val || ""; };
 
@@ -119,19 +125,24 @@ function draw() {
     const e = D.compat[sw][hw], s = e.os[st.os];
     $("sum").innerHTML = `<strong>${esc(sw)} · ${esc(hw)} · ${esc(st.os)}</strong><span class="pill ${s}">${LABEL[s]}</span>${e.note ? `<br><span class="note">${esc(e.note)}</span>` : ""}`;
   } else $("sum").textContent = !hw ? "Choose your controller to start." : !sw ? "Now choose your software." : "Now choose your OS.";
-  $("next").disabled = !done;
-  syncPrompt(done ? { hw, sw } : null);
+  $("s-ai").classList.toggle("off", !done);
+  $("o-mode").innerHTML = MODES.map(m => btn(m, st.mode === m, m === "Local" ? "App or command line on your computer" : "Chat in your browser")).join("");
+  $("o-ai").innerHTML = AIS.map(a => `<button class="opt" aria-pressed="${st.ai === a}" data-v="${esc(a)}"${st.mode ? "" : " disabled"}>${esc(a)}</button>`).join("");
+  const ready = done && st.mode && st.ai;
+  $("ainote").textContent = done && !ready ? (!st.mode ? "Choose Local or Web, then your AI." : "Now choose your AI.") : "";
+  $("next").disabled = !ready;
+  syncPrompt(ready ? { hw, sw } : null);
 }
 // After a prompt was requested, any change of controller, software or OS refreshes the offer for the new combination.
 function syncPrompt(c) {
-  const key = c ? [c.sw, c.hw, st.os].join("|") : "";
+  const key = c ? [c.sw, c.hw, st.os, st.mode, st.ai].join("|") : "";
   if (!st.requested || key === st.outKey) return;
   st.outKey = key;
   $("out").innerHTML = "";
-  if (!c) { $("upd").textContent = "Your choices changed. Choose controller, software and OS to get an updated prompt."; return; }
+  if (!c) { $("upd").textContent = "Your choices changed. Choose controller, software, OS and AI to get an updated prompt."; return; }
   const e = D.compat[c.sw][c.hw];
-  $("upd").textContent = `Updated for ${c.sw} · ${c.hw} · ${st.os}. Confirm your controller to generate the new prompt.`;
-  if (window.PromptGen) PromptGen.mount($("out"), { software: c.sw, hardware: c.hw, system: st.os }, { status: e.os[st.os], note: e.note, src: e.src });
+  $("upd").textContent = `Updated for ${c.sw} · ${c.hw} · ${st.os} · ${st.ai} (${st.mode}). Confirm your controller to generate the new prompt.`;
+  if (window.PromptGen) PromptGen.mount($("out"), { software: c.sw, hardware: c.hw, system: st.os, mode: st.mode, ai: st.ai }, { status: e.os[st.os], note: e.note, src: e.src });
 }
 $("sel-hw").addEventListener("change", ev => { st.hw = ev.target.value || null; st.sw = null; st.os = null; draw(); });
 $("sel-sw").addEventListener("change", ev => {
@@ -139,12 +150,14 @@ $("sel-sw").addEventListener("change", ev => {
   st.sw = ev.target.value || null; st.os = null; draw();
 });
 $("o-os").addEventListener("click", ev => { const b = ev.target.closest(".opt"); if (b) { st.os = b.dataset.v; draw(); } });
-$("restart").addEventListener("click", () => { Object.assign(st, { hw: null, sw: null, os: null, requested: false, outKey: "" }); $("out").innerHTML = ""; $("upd").textContent = ""; draw(); window.scrollTo({ top: 0 }); });
+$("o-mode").addEventListener("click", ev => { const b = ev.target.closest(".opt"); if (b) { st.mode = b.dataset.v; draw(); } });
+$("o-ai").addEventListener("click", ev => { const b = ev.target.closest(".opt"); if (b && !b.disabled) { st.ai = b.dataset.v; draw(); } });
+$("restart").addEventListener("click", () => { Object.assign(st, { hw: null, sw: null, os: null, mode: null, ai: null, requested: false, outKey: "" }); $("out").innerHTML = ""; $("upd").textContent = ""; draw(); window.scrollTo({ top: 0 }); });
 $("next").addEventListener("click", () => {
   const { hw, sw } = st, e = D.compat[sw][hw];
-  const r = { software: sw, hardware: hw, system: st.os };
+  const r = { software: sw, hardware: hw, system: st.os, mode: st.mode, ai: st.ai };
   const info = { status: e.os[st.os], note: e.note, src: e.src };
-  st.requested = true; st.outKey = [sw, hw, st.os].join("|"); $("upd").textContent = "";
+  st.requested = true; st.outKey = [sw, hw, st.os, st.mode, st.ai].join("|"); $("upd").textContent = "";
   $("out").innerHTML = "";
   if (window.PromptGen) PromptGen.mount($("out"), r, info);
   $("out").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
