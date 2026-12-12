@@ -17,9 +17,16 @@
     const phrase = sel.phrase || PHRASES[Math.floor(Math.random() * PHRASES.length)];
     const img = sel.headerImage || bundle.headerImage || HEADER_IMAGE;
     const ai = sel.ai, local = sel.mode === "Local";
-    L.push(local
-      ? "SETUP (once, before pasting): Open " + (ai || "your AI") + " on your computer (the desktop app, or its command-line tool if you use one) in a new session. Point it only at a test folder with a few copied tracks, never your main library. Paste everything below the line."
-      : "SETUP (once, before pasting): Open a new chat on " + (AI_SITE[ai] || "chatgpt.com or claude.ai") + " and paste everything below the line. Nothing needs uploading except your own cue and loop files, if you have them.",
+    L.push("FInally, MadasaloorAi,", "",
+      "SETUP (30s read)",
+      "⚠️ BEFORE PASTING PROMPT:",
+      "Make sure you have a _Test folder setup. (Safety check - the prompt fails unless",
+      "",
+      "* The target folder names includes \"_Test\"",
+      "* Target folder contains 3 files (tracks)",
+      "",
+      "",
+      "Open a new chat on Ai and paste everything below the line. Nothing needs uploading except your _Test folder.",
       "", "---", "");
     if (img) L.push("Header image: " + img, "");
     L.push("You are running a guided cue and loop mapping session for the setup below. " + (local
@@ -89,10 +96,13 @@
     const name = ref.name || sel.hardware;
     const box = document.createElement("div");
     box.className = "step";
-    box.innerHTML = `<h2>Confirm your hardware</h2>${ref.img ? `<img alt="${esc(name)}" src="${esc(ref.img)}" style="max-width:260px;max-height:180px;background:#fff;border-radius:8px;padding:6px" onerror="this.style.display='none'">` : ""}<p>Is this your controller: <strong>${esc(name)}</strong>?${ref.page ? ` <a href="${esc(ref.page)}" target="_blank" rel="noopener">product page</a>` : ""}</p><div class="nav"><button id="pg-no">No, start over</button><button class="go" id="pg-yes">Yes, generate prompt</button></div><div id="pg-out"></div>`;
+    box.innerHTML = `<h2>Confirm your hardware</h2>${ref.img ? `<img alt="${esc(name)}" src="${esc(ref.img)}" style="max-width:260px;max-height:180px;background:#fff;border-radius:8px;padding:6px" onerror="this.style.display='none'">` : ""}<p>Is this your controller: <strong>${esc(name)}</strong>?${ref.page ? ` <a href="${esc(ref.page)}" target="_blank" rel="noopener">product page</a>` : ""}</p><div style="margin:10px 0"><label style="display:block"><input type="checkbox" id="pg-c2"> Madasalorry and Ai; What could go wrong ¯\\_(ツ)_/¯ Drop it.</label></div><div class="nav"><button id="pg-no">No, start over</button><button class="go" id="pg-yes" disabled>Yes, generate prompt</button></div><div id="pg-out"></div>`;
     app.appendChild(box);
     box.querySelector("#pg-no").onclick = () => { const b = document.getElementById("restart"); if (b) b.click(); };
+    const gate = () => { box.querySelector("#pg-yes").disabled = !box.querySelector("#pg-c2").checked; };
+    box.querySelector("#pg-c2").onchange = gate;
     box.querySelector("#pg-yes").onclick = () => {
+      if (box.querySelector("#pg-yes").disabled) return;
       const text = build(sel);
       const out = box.querySelector("#pg-out");
       out.innerHTML = `<h2>Your prompt</h2>${sel.status === "Y" ? "" : `<p class="note">Status is ${esc(STATUS[sel.status] || "Unknown")}: the prompt tells the AI not to guess.</p>`}<textarea readonly style="width:100%;min-height:280px;font:12px monospace"></textarea><div class="nav"><button id="pg-copy">Copy prompt</button><button class="go" id="pg-dl">Download .md</button></div><p class="note" id="pg-msg"></p>`;
