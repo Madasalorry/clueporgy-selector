@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Setup Selector: Preview</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font-family: -apple-system, system-ui, sans-serif; max-width: 760px; margin: 32px auto; padding: 0 20px; line-height: 1.5; }
+  .tag { display: inline-block; font-size: 12px; background: #fff3cd; color: #664d03; padding: 2px 8px; border-radius: 4px; }
+  h1 { margin: 8px 0 4px; font-size: 1.6rem; }
+  .sub { color: #666; margin-top: 0; }
+  .step { border: 1px solid #ccc; border-radius: 10px; padding: 18px; margin: 18px 0; }
+  .step h2 { font-size: 1.05rem; margin: 0 0 10px; }
+  .opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
+  .opt { border: 1px solid #bbb; border-radius: 8px; padding: 10px; cursor: pointer; background: transparent; text-align: left; font: inherit; color: inherit; }
+  .opt[aria-pressed="true"] { border-color: #2563eb; box-shadow: 0 0 0 2px #2563eb55; }
+  .opt small { display: block; color: #888; }
+  .nav { display: flex; justify-content: space-between; margin-top: 14px; }
+  button.go { padding: 8px 16px; border-radius: 8px; border: 1px solid #2563eb; background: #2563eb; color: #fff; font: inherit; cursor: pointer; }
+  button.go:disabled { opacity: .4; cursor: default; }
+  button.back { padding: 8px 16px; border-radius: 8px; border: 1px solid #999; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+  button.back:disabled { opacity: .4; cursor: default; }
+  .result { border-left: 4px solid #2563eb; padding: 10px 16px; margin-top: 10px; }
+  .result.partial { border-color: #b45309; }
+  .result.unknown { border-color: #b91c1c; }
+  code { background: #8882; padding: 1px 5px; border-radius: 4px; }
+  .note { font-size: 13px; color: #777; }
+  a { color: #2563eb; }
+  .links { display: flex; gap: 12px; margin-top: 20px; font-size: 13px; padding-top: 20px; border-top: 1px solid #ddd; }
+  .links a { text-decoration: none; }
+  .links a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+  <span class="tag">SOFTWARE-FIRST ENTRY</span>
+  <h1>Find your setup by software</h1>
+  <p class="sub">Options come from the researched reference data (compiled 11 Dec 2026). Only supported or partial combinations are offered; anything else goes through "Other / not listed" and is flagged Unknown.</p>
+
+  <div id="app"></div>
+
+  <details class="step" id="combos-panel">
+    <summary><strong>Confirmed and partial combos</strong> <span class="note" id="combos-count"></span></summary>
+    <p class="note">✅ confirmed · 🟡 partial · – not confirmed (unsupported or not verified). Generated from the reference data.</p>
+    <div id="combos"></div>
+  </details>
+
+  <div class="links">
+    <a href="selector_os_first.html">OS-first entry →</a>
+    <a href="selector_controller_first.html">Controller-first entry →</a>
+  </div>
+
+<script src="dj_compat_data.js"></script>
+<script src="prompt_bundle.js"></script>
+<script src="prompt_generator.js"></script>
+<script src="selector_ui.js"></script>
+<script src="selector_other.js"></script>
+<script>
+const OTHER_SW = "Other";
+const OTHER_HW = "Other / not listed";
+const TOUCH_IPAD = "iPad (touch, no controller)";
+const TOUCH_ANDROID = "Android device (touch, no controller)";
+const DEVICE = { iOS: ["iPhone", "iPad"], Android: ["Android phone", "Android tablet"] };
+const GOAL = ["Finish (just test)", "FAFO (save config for later use)"];
+const OK = s => s === "Y" || s === "P";
+const STATUS_LABEL = { Y: "Supported", P: "Partial support", U: "Unknown: not verified" };
+
+// Pure logic: answers -> { steps, resolved }
+function resolveSetup(answers, data) {
+  let sw = answers.software;
+  const steps = [{ key: "software", title: "1. Which DJ software do you use?", options: SelOther.topSoftware(data).concat(OTHER_SW) }];
+  const resolved = { ...answers };
+  if (!sw) return { steps, resolved };
+
+  // Q2: only controllers with at least one supported/partial OS for this software.
+  if (sw === OTHER_SW) {
+    if (!SelOther.step(steps, resolved, data, null, "hardware", "2. Other: choose hardware, then software")) return { steps, resolved };
+  } else {
+    const hwOptions = SelOther.topHardware(data, { sw }).concat(OTHER_HW);
+    if (answers.hardware && !hwOptions.includes(answers.hardware)) resolved.hardware = undefined;
+    steps.push({ key: "hardware", title: "2. What controller?", options: hwOptions });
+    if (!resolved.hardware) return { steps, resolved };
+    if (resolved.hardware === OTHER_HW && !SelOther.step(steps, resolved, data, null, "hardware", "2b. Other: choose hardware, then software")) return { steps, resolved };
+  }
+  const hw = resolved.hardware;
+  sw = resolved.software;
+
+  // Q3: OS options = OS marked Y/P for this pair; "Other" falls back to the software's platforms.
+  let osOptions;
+  if (hw === OTHER_HW) {
+    osOptions = sw === OTHER_SW ? ["macOS", "Windows", "iOS", "Android"] : data.software[sw].platforms;
+  } else {
+    osOptions = Object.entries(data.compat[sw][hw].os).filter(([, s]) => OK(s)).map(([o]) => o);
+  }
+  if (osOptions.length === 1) {
+    resolved.system = osOptions[0];
+  } else {
+    if (!osOptions.includes(answers.system)) resolved.system = undefined;
+    steps.push({ key: "system", title: "3. What OS are you running this on?", options: osOptions });
+    if (!resolved.system) return { steps, resolved };
+  }
+
+  // Q3b: device, only for iOS/Android, skipped when the controller fixes it.
+  if (DEVICE[resolved.system]) {
+    if (hw === TOUCH_IPAD) {
+      resolved.device = "iPad";
+    } else {
+      if (!DEVICE[resolved.system].includes(answers.device)) resolved.device = undefined;
+      steps.push({ key: "device", title: "3b. Which device?", options: DEVICE[resolved.system] });
+      if (!resolved.device) return { steps, resolved };
+    }
+  } else {
+    resolved.device = undefined;
+  }
+
+  steps.push({ key: "goal", title: "4. What is it for?", options: GOAL });
+  return { steps, resolved };
+}
+
+function lookup(r, data) {
+  if (r.software === OTHER_SW || r.hardware === OTHER_HW) return { status: "U", note: "This combination is not in the researched reference data.", src: null };
+  const e = data.compat[r.software][r.hardware];
+  return { status: e.os[r.system], note: e.note, src: e.src };
+}
+
+const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+// ---- UI ----
+if (typeof document !== "undefined") {
+  const answers = {};
+  let i = 0;
+  const app = document.getElementById("app");
+
+  function render() {
+    const { steps, resolved } = resolveSetup(answers, DJ_DATA);
+    if (i > steps.length) i = steps.length;
+    const lastIsGoal = steps[steps.length - 1].key === "goal";
+    if (i < steps.length || !lastIsGoal || !resolved.goal) {
+      if (i >= steps.length) i = steps.length - 1;
+      const s = steps[i];
+      const sel = s.custom ? s.done : resolved[s.key];
+      app.innerHTML = `
+        <div class="step">
+          ${window.crumbHTML ? crumbHTML(steps, resolved, i) : ""}
+          <h2>${esc(s.title)}</h2>
+          ${s.custom ? SelOther.html(s, resolved) : ""}<div class="opts"${s.custom ? " hidden" : ""}>${(s.options || []).map(o =>
+            `<button class="opt" aria-pressed="${sel === o}" data-v="${esc(o)}">${esc(o)}</button>`).join("")}
+          </div>
+          <div class="nav">
+            <button class="back" ${i === 0 ? "disabled" : ""} id="back">Back</button>
+            <button class="go" ${sel ? "" : "disabled"} id="next">${s.key === "goal" ? "Finish" : "Next"}</button>
+          </div>
+        </div>`;
+      if (window.crumbBind) crumbBind(app, j => { i = j; render(); });
+      app.querySelectorAll(".opt").forEach(b => b.onclick = () => { answers[s.key] = b.dataset.v; render(); });
+      if (s.custom) SelOther.bind(app, answers, render);
+      document.getElementById("next").onclick = () => { i++; render(); };
+      document.getElementById("back").onclick = () => { if (i > 0) { i--; render(); } };
+      return;
+    }
+    const r = resolved;
+    const info = lookup(r, DJ_DATA);
+    const cls = info.status === "Y" ? "" : info.status === "P" ? "partial" : "unknown";
+    const sw = DJ_DATA.software[r.software];
+    const minOS = sw && sw.minOS[r.system] ? sw.minOS[r.system] : "Unknown";
+    const hwInfo = DJ_DATA.controllerInfo[r.hardware];
+    const cfg = "cfg_" + slug([r.software, r.hardware, r.system, r.device || ""].join(" "));
+    const src = info.src && info.src.startsWith("http") ? `<a href="${esc(info.src)}" target="_blank" rel="noopener">source</a>` : "no source";
+    app.innerHTML = `
+      <div class="step">
+        ${window.crumbHTML ? crumbHTML(steps, resolved, -1) : ""}<h2>Matched setup</h2>
+        <div class="result ${cls}">
+          <p><strong>${esc(STATUS_LABEL[info.status] || "Unknown")}</strong> · ${src}</p>
+          <p>${esc(r.software)} · ${esc(r.hardware)} · ${esc(r.system)}${r.device ? " · " + esc(r.device) : ""}</p>
+          ${info.note ? `<p class="note">${esc(info.note)}</p>` : ""}
+          <p class="note">Minimum OS: ${esc(minOS)}</p>
+          ${hwInfo ? `<p class="note">Controller: ${esc(hwInfo)}</p>` : ""}
+          <p><strong>Config:</strong> <code>${esc(cfg)}</code></p>
+          <p class="note">${r.goal.startsWith("FAFO") ? "Saved to your config library for later use." : "Test only. Nothing saved."}</p>
+        </div>
+        <div class="nav"><button class="back" id="restart">Start over</button></div>
+      </div>`;
+    if (window.PromptGen) PromptGen.mount(app, r, info);
+    if (window.crumbBind) crumbBind(app, j => { i = j; render(); });
+    document.getElementById("restart").onclick = () => { i = 0; for (const k in answers) delete answers[k]; render(); };
+  }
+  render();
+  renderCombos(DJ_DATA);
+}
+
+// Overview of confirmed and partial combos only. Unknown cells are not shown as supported.
+function combosHTML(data) {
+  const MARK = { Y: "✅", P: "🟡" };
+  let html = "", y = 0, p = 0;
+  for (const [sw, table] of Object.entries(data.compat)) {
+    const plats = data.software[sw].platforms;
+    const rows = Object.entries(table).filter(([, e]) => Object.values(e.os).some(OK));
+    html += `<h3 style="font-size:1rem;margin:14px 0 6px">${esc(sw)}</h3><table style="border-collapse:collapse;font-size:13px;width:100%">
+      <tr><th style="text-align:left">Controller</th>${plats.map(o => `<th>${esc(o)}</th>`).join("")}</tr>`;
+    for (const [m, e] of rows) {
+      html += `<tr style="border-top:1px solid #8884"><td>${esc(m)}</td>${plats.map(o => {
+        const s = e.os[o]; if (s === "Y") y++; if (s === "P") p++;
+        return `<td style="text-align:center" title="${esc(e.note || "")}">${MARK[s] || "–"}</td>`;
+      }).join("")}</tr>`;
+    }
+    html += "</table>";
+  }
+  return { html, y, p };
+}
+function renderCombos(data) {
+  const { html, y, p } = combosHTML(data);
+  document.getElementById("combos").innerHTML = html;
+  document.getElementById("combos-count").textContent = `(${y} confirmed, ${p} partial)`;
+}
+
+if (typeof module !== "undefined") module.exports = { resolveSetup, lookup, combosHTML };
+</script>
+</body>
+</html>
