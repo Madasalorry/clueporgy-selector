@@ -8,7 +8,7 @@
   const HEADER_IMAGE = "https://madasalorry.github.io/clueporgy-selector/header.webp";
 
   // Shown at the top and bottom of every prompt, so a screenshot shows which one was used. Change it with every wording change, here and in the ?v= of each page's script tags (test_prompts.js checks).
-  const VERSION = "2026-12-13i";
+  const VERSION = "2026-12-13j";
 
   const AI_SITE = { ChatGPT: "chatgpt.com", Claude: "claude.ai", Grok: "grok.com", Gemini: "gemini.google.com" };
 
@@ -346,6 +346,16 @@ END`.replace(/\n\n/g, "\n") };
     return L.join("\n") + "\n";
   }
 
+  // The live site's version if it is newer than this page's, otherwise "". A page left open keeps its old script, so it must ask. No answer (offline, opened as a file) counts as up to date.
+  async function newerVersion() {
+    try {
+      const wait = new Promise((_, no) => setTimeout(no, 4000));
+      const text = await Promise.race([wait, fetch("prompt_generator.js?check=" + Date.now(), { cache: "no-store" }).then(x => x.ok ? x.text() : "")]);
+      const live = (text.match(/const VERSION = "([\w-]+)"/) || [])[1];
+      return live > VERSION ? live : "";
+    } catch (e) { return ""; }
+  }
+
   function mount(app, r, info) {
     if (!info || (info.status !== "Y" && info.status !== "P")) { const n = document.createElement("div"); n.className = "step"; n.innerHTML = '<h2>No prompt for this combination</h2><p class="note">This combination is not confirmed in the researched data, so no prompt is generated.</p>'; app.appendChild(n); return; }
     const sel = Object.assign({}, r, { status: info && info.status, note: info && info.note, src: info && info.src });
@@ -358,10 +368,30 @@ END`.replace(/\n\n/g, "\n") };
     box.querySelector("#pg-no").onclick = () => { const b = document.getElementById("restart"); if (b) b.click(); };
     const gate = () => { box.querySelector("#pg-yes").disabled = !box.querySelector("#pg-c2").checked; };
     box.querySelector("#pg-c2").onchange = gate;
-    box.querySelector("#pg-yes").onclick = () => {
-      if (box.querySelector("#pg-yes").disabled) return;
+    const yes = box.querySelector("#pg-yes"), out = box.querySelector("#pg-out");
+    let shown = false;
+    // Replaces the prompt with a refresh button if the site has a newer version.
+    const stale = async () => {
+      const v = await newerVersion();
+      if (!v) return false;
+      shown = false;
+      out.innerHTML = `<h2>This page is out of date</h2><p>This page has version ${VERSION}. The newest is ${esc(v)}. Refresh to get the new prompt, then choose your setup again. If you already copied the old prompt, do not use it.</p><button class="go" id="pg-new">Refresh now</button>`;
+      out.querySelector("#pg-new").onclick = () => { location.href = location.pathname + "?v=" + v; };
+      return true;
+    };
+    const again = () => {
+      if (!box.isConnected) document.removeEventListener("visibilitychange", again);
+      else if (shown && !document.hidden) stale();
+    };
+    document.addEventListener("visibilitychange", again);
+    yes.onclick = async () => {
+      if (yes.disabled) return;
+      yes.disabled = true; yes.textContent = "Checking version…";
+      const old = await stale();
+      yes.textContent = "Yes, generate prompt"; gate();
+      if (old) return;
+      shown = true;
       const text = build(sel);
-      const out = box.querySelector("#pg-out");
       const own = folderCommand(sel.software, sel.system), sets = own ? [own] : ["macOS", "Windows"].map(o => folderCommand(sel.software, o));
       const steps = (c, i) => `<p><strong>1.</strong> Open ${c.app} on your ${c.app === "PowerShell" ? "PC" : own && sel.system === "Linux" ? "computer" : "Mac"}, paste this command and press Return. ${c.lib ? `It makes the folder, finds 3 tracks in your ${esc(c.lib)} library and copies them in. If it cannot find your library, it asks you to drag in a folder of tracks.` : "It makes the folder, then asks you to drag in a folder of tracks and copies 3 of them."}</p><button class="go" data-copy="${i}">Copy command</button><details style="margin-top:8px"><summary>Show the command</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere;padding:12px;border:1px solid var(--rule,#888);border-radius:8px;font:13px monospace;margin:6px 0">${esc(c.run)}</pre></details>
         <p><strong>2.</strong> Copy what it prints, from "FOLDER:" to "READY: 3 tracks". Paste it after your prompt, or when the AI asks for it. Nothing needs uploading.</p>`;
@@ -371,10 +401,11 @@ END`.replace(/\n\n/g, "\n") };
       ta.value = text;
       sets.forEach(({ run: t }, i) => {
         const b = out.querySelector(`[data-copy="${i}"]`), say = m => { out.querySelector("#pg-cmsg").textContent = m; };
-        b.onclick = () => (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => say("Command copied."), () => say("Could not copy. Open \"Show the command\", select it and copy it by hand."));
+        b.onclick = () => { again(); return (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => say("Command copied."), () => say("Could not copy. Open \"Show the command\", select it and copy it by hand.")); };
       });
       const done = () => { out.querySelector("#pg-msg").textContent = "Copied."; };
       out.querySelector("#pg-copy").onclick = () => {
+        again();
         if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, () => { ta.select(); document.execCommand("copy"); done(); });
         else { ta.select(); document.execCommand("copy"); done(); }
       };
