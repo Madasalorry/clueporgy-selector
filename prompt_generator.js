@@ -8,7 +8,7 @@
   const HEADER_IMAGE = "https://madasalorry.github.io/clueporgy-selector/header.webp";
 
   // Shown at the top and bottom of every prompt, so a screenshot shows which one was used. Change it with every wording change, here and in the ?v= of each page's script tags (test_prompts.js checks).
-  const VERSION = "2026-12-13g";
+  const VERSION = "2026-12-13h";
 
   const AI_SITE = { ChatGPT: "chatgpt.com", Claude: "claude.ai", Grok: "grok.com", Gemini: "gemini.google.com" };
 
@@ -50,14 +50,17 @@
     const name = slug(software).split("-")[0] + "_stage_Test";
     if (system === "Windows") {
       const dir = `"$([Environment]::GetFolderPath('Desktop'))\\${name}"`;
-      return { name, app: "PowerShell", lang: "powershell", path: "right-click the track in File Explorer and choose \"Copy as path\", then change its double quotes to single quotes",
-        quote: "Put each path in single quotes, never double quotes: PowerShell treats a $ inside double quotes as code. Write any apostrophe in a name twice, like this: 'It''s Late.mp3'.",
-        make: `New-Item -ItemType Directory -Path ${dir}`, copy: `Copy-Item -LiteralPath <track1>,<track2>,<track3> -Destination ${dir}` };
+      // A here-string takes the paths as plain lines, so names with ' or $ need no quoting. The trailing \ makes it fail if the folder is missing.
+      return { name, app: "PowerShell", lang: "powershell", path: "right-click the track in File Explorer and choose \"Copy as path\"",
+        fill: "Put each path on its own line in place of <track1>, <track2> and <track3>, exactly as I sent it. Add no quotes and change no characters. Double quotes around a whole path can stay: Block 2 removes them.",
+        make: `New-Item -ItemType Directory -Path ${dir}`,
+        copy: `@'\n<track1>\n<track2>\n<track3>\n'@ -split '\\r?\\n' | ForEach-Object { Copy-Item -LiteralPath $_.Trim(' "') -Destination ${dir.slice(0, -1)}\\" }` };
     }
     if (system !== "macOS" && system !== "Linux") return null;
     return { name, app: "Terminal", lang: "bash", path: system === "macOS" ? "drag the track from Finder into the Terminal window" : "drag the track from your file manager into the Terminal window",
-      quote: "Put each path in single quotes, never double quotes: Terminal treats a $ inside double quotes as code. Write any apostrophe in a name as '\\'', like this: 'It'\\''s Late.mp3'. If a path I send already has backslashes before its spaces, Terminal has escaped it: use it as it is, with no quotes.",
-      make: `mkdir ~/Desktop/${name}`, copy: `cp -pn <track1> <track2> <track3> ~/Desktop/${name}/` };
+      // AIs kept breaking the quoting of names with an apostrophe, so the paths go in as plain lines. "read" also undoes the backslashes a dragged path has.
+      fill: "Put each path on its own line in place of <track1>, <track2> and <track3>, exactly as I sent it. Add no quotes, and do not add, remove or change any backslash, space, apostrophe or other character: Block 2 handles them." + (system === "Linux" ? " Only if a whole path arrives wrapped in single quotes, remove that outer pair and change each '\\'' inside it to a plain apostrophe." : ""),
+      make: `mkdir ~/Desktop/${name}`, copy: `while read f; do cp -pn "$f" ~/Desktop/${name}/; done <<'END'\n<track1>\n<track2>\n<track3>\nEND` };
   }
 
   function build(sel, bundle) {
@@ -109,13 +112,13 @@
       "", "Block 2 (copies exactly 3 tracks into it):", "```" + c.lang, c.copy, "```", "");
     blocks(cmd, own ? "" : "Mac's ");
     L.push(
-      "4. Ask me to send you the full paths of 3 tracks from my DJ library, one per line, before I run Block 2. To get a path, " + cmd.path + ". Then send me Block 2 once, with my 3 paths filled in and nothing else changed. " + cmd.quote + " Before you send it, check every apostrophe inside a path against that rule and fix any you missed: one wrong apostrophe breaks the whole command.",
+      "4. Ask me to send you the full paths of 3 tracks from my DJ library, one per line, before I run Block 2. To get a path, " + cmd.path + ". Then send me Block 2 once, with my 3 paths filled in and nothing else changed, and tell me to paste all of it and press Return. " + cmd.fill,
       "5. Block 1 only makes a folder and Block 2 only copies. Neither can move, change or delete my original tracks. If Block 1 says the folder already exists, stop and ask me what is in it. Never give me a command that deletes or overwrites anything.",
       "6. When I say both have run, or that I already have a folder, go to Stage 0. Running the commands does not count as passing the check.");
     if (pc) {
       L.push("7. In your first reply, add one line after the blocks: \"On Windows, or no computer? Tell me and I will change the steps.\" If I say Windows, show these two blocks instead, for " + pc.app + ":");
       blocks(pc, "PC's ");
-      L.push("   For these, to get a path: " + pc.path + ". " + pc.quote,
+      L.push("   For these, to get a path: " + pc.path + ". " + pc.fill,
         "8. If I have no computer, tell me to make a folder named " + cmd.name + " in the device's file app and copy (not move) exactly 3 tracks into it. If my device cannot do that, say so and stop.",
         "9. Stage 0 checks the folder wherever I made it, so a screenshot from the computer is fine. The tracks must also be on the device before any stage that uses the app there. At that point, use only the guide's steps for getting tracks in. Do not invent a transfer method.");
     }
@@ -270,7 +273,7 @@
       const pre = (id, t) => `<pre style="white-space:pre-wrap;overflow-wrap:anywhere;padding:12px;border:1px solid var(--rule,#888);border-radius:8px;font:13px monospace;margin:6px 0">${esc(t)}</pre><button data-copy="${id}">Copy</button>`;
       const texts = [];
       const steps = c => `<p><strong>1. Make the folder.</strong> Open ${c.app} on your ${c.app === "PowerShell" ? "PC" : own && sel.system === "Linux" ? "computer" : "Mac"}, paste this and press Return.</p>${pre(texts.push(c.make) - 1, c.make)}
-        <p><strong>2. Copy 3 tracks into it.</strong> Replace each &lt;track&gt; with a track's full path, or paste your 3 paths to the AI and it fills this in. To get a path, ${esc(c.path)}.</p>${pre(texts.push(c.copy) - 1, c.copy)}`;
+        <p><strong>2. Copy 3 tracks into it.</strong> Replace each &lt;track&gt; line with a track's full path, with no quotes, or paste your 3 paths to the AI and it fills this in. Paste the whole command, then press Return. To get a path, ${esc(c.path)}.</p>${pre(texts.push(c.copy) - 1, c.copy)}`;
       out.innerHTML = `<h2>First: make your test folder</h2><p class="note">Skip this if you already have a folder ending in "_Test" with exactly 3 tracks. Both commands only make a folder and copy: your original tracks stay as they are.${own ? "" : " Run them on your computer, not on the device."}</p>${steps(sets[0])}${sets[1] ? `<details style="margin-top:12px"><summary>On Windows instead</summary>${steps(sets[1])}</details>` : ""}<p class="note" id="pg-cmsg" role="status"></p>
         <h2>Then: your prompt</h2><p class="note">Version ${VERSION}. Paste it into a new chat.</p>${sel.status === "Y" ? "" : `<p class="note">Status is ${esc(STATUS[sel.status] || "Unknown")}: the prompt tells the AI not to guess.</p>`}<textarea readonly style="width:100%;min-height:280px;font:12px monospace"></textarea><div class="nav"><button id="pg-copy" style="background:var(--green,#16a865);border-color:var(--green,#16a865);color:#fff;font-weight:600">Copy prompt</button><button class="go" id="pg-dl">Download .md</button></div><p class="note" id="pg-msg"></p>`;
       const ta = out.querySelector("textarea");
