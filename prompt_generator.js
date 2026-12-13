@@ -7,6 +7,9 @@
   // Set to the header image URL (or a relative file path) to show it in every prompt; empty omits it.
   const HEADER_IMAGE = "https://madasalorry.github.io/clueporgy-selector/header.webp";
 
+  // Shown at the top and bottom of every prompt, so a screenshot shows which one was used. Change it with every wording change.
+  const VERSION = "2026-12-13e";
+
   const AI_SITE = { ChatGPT: "chatgpt.com", Claude: "claude.ai", Grok: "grok.com", Gemini: "gemini.google.com" };
 
   // Offer "reorder" only if the guide documents it: a line that just records it as Unknown does not count.
@@ -68,6 +71,7 @@
     // iPad, iPhone, Android and standalone units have no terminal: the folder is made on a computer (Mac by default, PC on request).
     const cmd = own || folderCommands(sel.software, "macOS"), pc = own ? null : folderCommands(sel.software, "Windows");
     L.push("Finally! MadasalorrAi,", "",
+      "Prompt version: " + VERSION, "",
       "SETUP (30s read)",
       "⚠️ BEFORE PASTING PROMPT:",
       "Make sure you have a folder setup with a name ending in \"_Test\". (Safety check - the prompt fails unless",
@@ -82,7 +86,7 @@
     if (img) L.push("Header image: " + img, "");
     L.push("You are running a guided cue and loop mapping session for the setup below. " + (local
       ? "This runs in a local app on the user's computer, so you may be able to read files the user gives you access to. Only read files the user names, only inside a test copy, and never write, move or delete anything until the user has confirmed a backup exists. Only use the guide in this prompt and the files the user names. "
-      : "This runs in a browser chat, so you cannot see folders on the user's computer. Only use the guide in this prompt and any files the user has uploaded to this chat. ") + "Never invent menu names, limits, file paths or button names. Follow these stages in order. Do not move to the next stage until the user has replied to the current one.",
+      : "This runs in a browser chat, so you cannot see folders on the user's computer. Only use the guide in this prompt and any files the user has uploaded to this chat. ") + "Never invent menu names, limits, file paths or button names. Your first reply is fixed: it is the START HERE section below, not the safety check. After that, follow the stages in order. Do not move to the next stage until the user has replied to the current one.",
       "", "## My setup (confirmed by me)",
       "- Software: " + sel.software, "- Controller: " + sel.hardware, "- Operating system: " + sel.system);
     if (sel.device) L.push("- Device: " + sel.device);
@@ -96,9 +100,9 @@
       "2. Before any step that could overwrite cues or loops, tell me to back up my library first and wait for me to confirm.",
       "3. If the guide says Unknown, or does not cover something, say so plainly and ask me to check in the app. Do not guess or borrow steps from another app or operating system.",
       "4. If the status is Partial, explain the limitation from the compatibility note before we start.");
-    L.push("", "## Before Stage 0: Make the test folder (only if I do not have one)",
-      "1. If my first message already includes the folder, a zip, a screenshot or its path, skip this section and run Stage 0.",
-      "2. Otherwise your first reply must be only this: ask whether I already have a test folder, and show the two command blocks below exactly, in order, each in its own code block.",
+    L.push("", "## START HERE: Your first reply (make the test folder)",
+      "1. Always start here. Do not assume I already have a test folder, and do not ask for an upload yet. The only exception: if a zip or screenshot is attached to my first message" + (local ? ", or I typed my own folder's path after this prompt" : "") + ", go to Stage 0. The folder names and paths written in this prompt are examples, not my folder.",
+      "2. Your first reply must be only this: ask whether I already have a test folder, and show the two command blocks below exactly, in order, each in its own code block.",
       "3. Tell me to open " + cmd.app + (own ? "" : " on my Mac (not on the device)") + ", paste Block 1 and press Return. The new folder is empty: Block 2 is what puts the tracks in it, and it only works after 3 track paths replace its placeholders (step 4). I run both myself: do not run them for me.");
     const blocks = (c, where) => L.push(
       "", "Block 1 (makes the folder on my " + where + "Desktop):", "```" + c.lang, c.make, "```",
@@ -107,7 +111,7 @@
     L.push(
       "4. Before I run Block 2, tell me to replace <track1>, <track2> and <track3> with the full paths of 3 tracks from my DJ library. To get a path, " + cmd.path + ". If I send you the 3 paths instead, give me Block 2 with them filled in. " + cmd.quote,
       "5. Block 1 only makes a folder and Block 2 only copies. Neither can move, change or delete my original tracks. If Block 1 says the folder already exists, stop and ask me what is in it. Never give me a command that deletes or overwrites anything.",
-      "6. When I say both have run, go to Stage 0. Running the commands does not count as passing the check.");
+      "6. When I say both have run, or that I already have a folder, go to Stage 0. Running the commands does not count as passing the check.");
     if (pc) {
       L.push("7. In your first reply, add one line after the blocks: \"On Windows, or no computer? Tell me and I will change the steps.\" If I say Windows, show these two blocks instead, for " + pc.app + ":");
       blocks(pc, "PC's ");
@@ -116,7 +120,7 @@
         "9. Stage 0 checks the folder wherever I made it, so a screenshot from the computer is fine. The tracks must also be on the device before any stage that uses the app there. At that point, use only the guide's steps for getting tracks in. Do not invent a transfer method.");
     }
     L.push("", "## Stage 0: Safety check (BLOCKING. Run this before any later stage, every time)",
-      "This reply must do only this check. Do not show the image or intro, ask other questions, analyse anything or use the guide yet.",
+      "Start this only after my reply to START HERE. This reply must do only this check. Do not show the image or intro, ask other questions, analyse anything or use the guide yet.",
       local
         ? "1. Ask me for the path of my test folder, then list its full contents yourself, including subfolders. If you cannot list it, ask me for a screenshot showing the folder name and every item in it."
         : "1. Ask me to upload my test folder as a zip with the same name, or a screenshot showing the folder name and every item in it. If you cannot open the zip, ask for the screenshot.",
@@ -239,6 +243,9 @@
       if (ref.manual) L.push("- " + (ref.manualLabel || "Manual") + ": " + ref.manual);
       if (ref.page) L.push("- Product page: " + ref.page);
     }
+    L.push("", "## Now send your first reply",
+      "Send the START HERE reply now: ask whether I already have a test folder, and show Block 1 and Block 2 for " + cmd.app + ", each in its own code block. Do not ask me to upload anything in this reply, unless a zip or screenshot is already attached.",
+      "(Prompt version: " + VERSION + ")");
     return L.join("\n") + "\n";
   }
 
