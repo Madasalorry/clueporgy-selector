@@ -8,7 +8,7 @@
   const HEADER_IMAGE = "https://madasalorry.github.io/clueporgy-selector/header.webp";
 
   // Shown at the top and bottom of every prompt, so a screenshot shows which one was used. Change it with every wording change, here and in the ?v= of each page's script tags (test_prompts.js checks).
-  const VERSION = "2026-12-13h";
+  const VERSION = "2026-12-13i";
 
   const AI_SITE = { ChatGPT: "chatgpt.com", Claude: "claude.ai", Grok: "grok.com", Gemini: "gemini.google.com" };
 
@@ -25,7 +25,7 @@
     if (software === "Serato DJ") return (mobile ? [
       "- A script cannot run inside Serato on this device. Use the in-app method in the guide (drag the pads) and do not write a script."] : [
       "- Serato stores cues and loops inside each audio file (the \"Serato Markers2\" tag), so a reorder changes the copied files. In that tag, pad 1 is index 0.",
-      "- If you can run code, you may READ the tag from uploaded copies to list cues and loops. Do not write to them."]).concat([
+      "- Do not ask me to upload tracks. If I choose to send copies and you can run code, you may READ the tag to list cues and loops. Do not write to them."]).concat([
       "- \"Sort Cues and Loops Chronologically\" must be OFF, or Serato shows time order regardless. After writing, rescan the files' tags in Serato."]);
     if (software === "Rekordbox") return [
       "- rekordbox keeps cues in its library database, not in the audio files. Do not write the database with a script.",
@@ -44,23 +44,117 @@
     return [];
   }
 
-  // The two terminal commands that make the test folder, or null where the system has no terminal.
-  // Neither can replace a file: the first stops if the folder exists, the second goes into that new folder.
-  function folderCommands(software, system) {
-    const name = slug(software).split("-")[0] + "_stage_Test";
-    if (system === "Windows") {
-      const dir = `"$([Environment]::GetFolderPath('Desktop'))\\${name}"`;
-      // A here-string takes the paths as plain lines, so names with ' or $ need no quoting. The trailing \ makes it fail if the folder is missing.
-      return { name, app: "PowerShell", lang: "powershell", path: "right-click the track in File Explorer and choose \"Copy as path\"",
-        fill: "Put each path on its own line in place of <track1>, <track2> and <track3>, exactly as I sent it. Add no quotes and change no characters. Double quotes around a whole path can stay: Block 2 removes them.",
-        make: `New-Item -ItemType Directory -Path ${dir}`,
-        copy: `@'\n<track1>\n<track2>\n<track3>\n'@ -split '\\r?\\n' | ForEach-Object { Copy-Item -LiteralPath $_.Trim(' "') -Destination ${dir.slice(0, -1)}\\" }` };
-    }
+  // How to list the tracks in each app's own library. The library file is only read as bytes: no app or database is opened, so nothing can lock or change.
+  // Each snippet fills @p (Mac/Linux) or $p (Windows) with track paths. No snippet, or no paths on disk: the command asks for a folder instead.
+  const R = String.raw;
+  const XML = R`s/&#(\d+);/chr $1/ge, s/&(lt|gt|quot|apos|amp);/{lt=>"<",gt=>">",quot=>"\"",apos=>"\x27",amp=>"&"}->{$1}/ge for @p;`;
+  const FIND = {
+    "djay": R`for (glob "$h/Music/djay/*.djayMediaLibrary/MediaLibrary.db") { $_ = cat($_); push @p, m{file://(/[!-~]+?$x)(?![\w%])}g }
+s/%([0-9a-f]{2})/chr hex $1/gei for @p;`,
+    // "database V2" is the documented file before Serato 4. Newer versions without it fall through to the folder question.
+    "Serato DJ": R`use Encode;
+for (glob("$h/Music/_Serato_/database V2"), glob("/Volumes/*/_Serato_/database V2")) {
+  $r = m{^(/Volumes/[^/]+)} ? $1 : ""; $_ = cat($_);
+  while (/pfil(.{4})/gs) { push @p, "$r/" . encode("UTF-8", decode("UTF-16BE", substr $_, pos, unpack "N", $1)) }
+}`,
+    // rekordbox encrypts its database, but its analysis files hold each track's file name. Spotlight then says where that file is.
+    "Rekordbox": R`use Encode;
+open F, "-|", "find", "$h/Library/Pioneer/rekordbox/share", "-name", "ANLZ0000.DAT"; chomp(@a = <F>);
+for (@a) { $_ = cat($_); /PPTH.{8}(.{4})/s or next; $q = encode("UTF-8", decode("UTF-16BE", substr $_, $+[0], unpack "N", $1)); $q =~ s/\0//g; $q =~ s{.*/}{}; $n{$q} = 1 }
+open F, "-|", "mdfind", "kMDItemContentTypeTree == public.audio"; chomp(@a = <F>);
+@p = grep { m{([^/]+)$} && $n{$1} } @a;`,
+    "VirtualDJ": R`for (glob("$h/Library/Application Support/VirtualDJ/database.xml"), glob("$h/Documents/VirtualDJ/database.xml"), glob("/Volumes/*/VirtualDJ/database.xml")) { $_ = cat($_); push @p, /FilePath="([^"]+)"/g }
+${XML}`,
+    "Traktor Pro": R`for (glob "$h/Documents/Native Instruments/Traktor*/collection.nml") {
+  $_ = cat($_);
+  while (/<LOCATION ([^>]+)>/g) { %a = $1 =~ /(\w+)="([^"]*)"/g; $q = "$a{DIR}$a{FILE}"; $q =~ s{/:}{/}g; push @p, $q, "/Volumes/$a{VOLUME}$q" }
+}
+${XML}`,
+    "Mixxx": R`for (glob("$h/Library/Containers/org.mixxx.mixxx/Data/Library/Application Support/Mixxx/mixxxdb.sqlite"), glob("$h/Library/Application Support/Mixxx/mixxxdb.sqlite"), glob("$h/.mixxx/mixxxdb.sqlite")) {
+  $_ = cat($_); push @p, m{((?:\Q$h\E|/Users|/home|/Volumes|/media|/mnt|/run/media)/[^\x00-\x1f]+?$x)}g;
+}`,
+    "Engine DJ": R`for (glob("$h/Music/Engine Library/Database2/m.db"), glob("/Volumes/*/Engine Library/Database2/m.db")) {
+  ($r = $_) =~ s{/Database2/m.db$}{}; $_ = cat($_); push @p, map "$r/$_", m{((?:\.\./|Music/)[^\x00-\x1f]+?$x)}g;
+}`
+  };
+  FIND["Traktor Play"] = FIND["Traktor Pro"];
+  const MATCH = R`| ForEach-Object { [regex]::Matches((Slurp $_.FullName), `;
+  const FIND_WIN = {
+    "djay": R`$p = Get-ChildItem "$music\djay\*.djayMediaLibrary\MediaLibrary.db" -ea 0 ${MATCH}"file:///([!-~]+?$x)(?![\w%])") } | ForEach-Object { [Uri]::UnescapeDataString($_.Groups[1].Value) }`,
+    "Serato DJ": R`$p = Get-PSDrive -PSProvider FileSystem | ForEach-Object { "$($_.Root)_Serato_\database V2" } | ForEach-Object { $_ } -End { "$music\_Serato_\database V2" } | Where-Object { Test-Path -LiteralPath $_ } | ForEach-Object {
+  $root = [IO.Path]::GetPathRoot($_); $s = Slurp $_
+  [regex]::Matches($s, '(?s)pfil(.{4})') | ForEach-Object { $c = $_.Groups[1].Value; $n = [int]$c[2] * 256 + [int]$c[3]; $root + [Text.Encoding]::BigEndianUnicode.GetString($latin.GetBytes($s.Substring($_.Index + 8, $n))) }
+}`,
+    "Rekordbox": R`$names = @{}; Get-ChildItem "$env:APPDATA\Pioneer\rekordbox\share" -Recurse -Filter ANLZ0000.DAT -ea 0 ${MATCH}'(?s)PPTH.{8}(.{4})(.{2,1000})') } | ForEach-Object {
+  $c = $_.Groups[1].Value; $n = [int]$c[2] * 256 + [int]$c[3]; $t = $_.Groups[2].Value; $q = [Text.Encoding]::BigEndianUnicode.GetString($latin.GetBytes($t.Substring(0, [Math]::Min($n, $t.Length)))); $names[($q.Trim([char]0) -split '/')[-1]] = 1
+}
+$p = Get-ChildItem $music -Recurse -File -ea 0 | Where-Object { $names[$_.Name] } | ForEach-Object { $_.FullName }`,
+    "VirtualDJ": R`$p = Get-ChildItem "$env:LOCALAPPDATA\VirtualDJ\database.xml", "$docs\VirtualDJ\database.xml" -ea 0 ${MATCH}'FilePath="([^"]+)"') } | ForEach-Object { [Net.WebUtility]::HtmlDecode((Utf $_.Groups[1].Value)) }`,
+    "Traktor Pro": R`$p = Get-ChildItem "$docs\Native Instruments\Traktor*\collection.nml" -ea 0 ${MATCH}'<LOCATION DIR="([^"]*)" FILE="([^"]*)" VOLUME="([^"]*)"') } | ForEach-Object { [Net.WebUtility]::HtmlDecode((Utf ($_.Groups[3].Value + $_.Groups[1].Value.Replace('/:', '\') + $_.Groups[2].Value))) }`,
+    "Mixxx": R`$p = Get-ChildItem "$env:LOCALAPPDATA\Mixxx\mixxxdb.sqlite" -ea 0 ${MATCH}"[A-Z]:/[^\x00-\x1f]+?$x") } | ForEach-Object { Utf $_.Value }`,
+    "Engine DJ": R`$p = Get-ChildItem "$music\Engine Library\Database2\m.db" -ea 0 ${MATCH}"(\.\./|Music/)[^\x00-\x1f]+?$x") } | ForEach-Object { "$music\Engine Library\" + (Utf $_.Value) }`
+  };
+  FIND_WIN["Traktor Play"] = FIND_WIN["Traktor Pro"];
+
+  // One command: makes the test folder, copies 3 tracks from the app's library into it, and prints the result to paste into the chat.
+  // It never changes a folder that already has something in it. Null where the system has no terminal.
+  function folderCommand(software, system) {
+    const name = slug(software).split("-")[0] + "_stage_Test", lib = software === "Ableton Live" ? null : software;
+    if (system === "Windows") return { name, lib, app: "PowerShell", lang: "powershell", own: "Get-ChildItem -Force ", run: R`& {
+$d = Join-Path ([Environment]::GetFolderPath('Desktop')) '${name}'
+$music = [Environment]::GetFolderPath('MyMusic'); $docs = [Environment]::GetFolderPath('MyDocuments')
+$x = '\.(?:mp3|m4a|mp4|aac|wav|aiff?|flac|ogg)'; $latin = [Text.Encoding]::GetEncoding(28591)
+function Slurp($f) { $i = [IO.File]::Open($f, 'Open', 'Read', 'ReadWrite'); $o = New-Object IO.MemoryStream; $i.CopyTo($o); $i.Close(); $latin.GetString($o.ToArray()) }
+function Utf($t) { [Text.Encoding]::UTF8.GetString($latin.GetBytes($t)) }
+function Items { @(Get-ChildItem -LiteralPath $d -Force | Where-Object { $_.Name -notmatch '^(Thumbs\.db|desktop\.ini|\._.*)$' }) }
+function Add($list) {
+  $seen = @{}; $t = @()
+  foreach ($q in $list) {
+    if ($t.Count -eq 3) { break }
+    $f = Get-Item -LiteralPath $q -ea 0
+    if ($f -and $f.Name -match "$x$" -and $f.Length -gt 300KB -and -not ([int]$f.Attributes -band 0x401000) -and -not $seen[$f.Name]) { $seen[$f.Name] = 1; $t += $f }
+  }
+  if ($t.Count -eq 3) { $t | ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination $d } }
+}
+if (-not (Test-Path -LiteralPath $d)) { $null = New-Item -ItemType Directory -Path $d }
+if (-not (Items).Count) {
+  $p = @()
+${lib ? FIND_WIN[lib] : ""}
+  Add $p
+  foreach ($try in 1..3) {
+    if ((Items).Count) { break }
+    $q = (Read-Host 'No library tracks found. Drag a folder of tracks into this window and press Enter').Trim(' "''')
+    if ($q) { Add (Get-ChildItem -LiteralPath $q -Recurse -File -ea 0 | ForEach-Object { $_.FullName }) }
+  }
+}
+$i = Items; ''; 'FOLDER: ${name}'; $i | ForEach-Object { "- $($_.Name)" }
+if ($i.Count -eq 3 -and @($i | Where-Object { $_.Name -match "$x$" }).Count -eq 3) { 'READY: 3 tracks' } elseif ($i.Count) { 'STOP: this folder must hold exactly 3 tracks and nothing else' } else { 'STOP: no tracks were copied' }
+}`.replace(/\n\n/g, "\n") };
     if (system !== "macOS" && system !== "Linux") return null;
-    return { name, app: "Terminal", lang: "bash", path: system === "macOS" ? "drag the track from Finder into the Terminal window" : "drag the track from your file manager into the Terminal window",
-      // AIs kept breaking the quoting of names with an apostrophe, so the paths go in as plain lines. "read" also undoes the backslashes a dragged path has.
-      fill: "Put each path on its own line in place of <track1>, <track2> and <track3>, exactly as I sent it. Add no quotes, and do not add, remove or change any backslash, space, apostrophe or other character: Block 2 handles them." + (system === "Linux" ? " Only if a whole path arrives wrapped in single quotes, remove that outer pair and change each '\\'' inside it to a plain apostrophe." : ""),
-      make: `mkdir ~/Desktop/${name}`, copy: `while read f; do cp -pn "$f" ~/Desktop/${name}/; done <<'END'\n<track1>\n<track2>\n<track3>\nEND` };
+    return { name, lib, app: "Terminal", lang: "bash", own: "find ", run: R`perl <<'END'
+use File::Glob ":bsd_glob"; $| = 1; $h = $ENV{HOME}; $d = "$h/Desktop/${name}";
+$x = qr/\.(?:mp3|m4a|mp4|aac|wav|aiff?|flac|ogg)/i;
+sub cat { local $/; open my $f, "<", $_[0] or return ""; <$f> }
+sub items { opendir my $f, $d; my @f = sort grep !/^\.(\.?|DS_Store|_.*)$/, readdir $f; @f }
+sub add {
+  my %s; my @t = grep { m{/([^/.][^/]*$x)$} && !m{^/Library/} && -f && -s _ > 3e5 && (stat _)[12] && !$s{lc $1}++ } @_;
+  system "cp", "-pn", @t[0..2], $d if @t > 2;
+}
+mkdir $d;
+if (!items()) {
+${lib ? FIND[lib] : ""}
+  add(@p);
+  open T, "/dev/tty";
+  for my $try (1..3) {
+    last if items();
+    print "\nNo library tracks found. Drag a folder of tracks into this window and press Return: ";
+    $_ = <T>; s/^\s+|\s+$//g; s/^'(.*)'$/$1/ ? s/'\\''/'/g : s/\\(.)/$1/g; length or next;
+    open F, "-|", "find", $_, "-type", "f"; chomp(@a = <F>); add(@a);
+  }
+}
+@i = items(); print "\nFOLDER: ${name}\n", map "- $_\n", @i;
+print @i == 3 && 3 == grep(/$x$/, @i) ? "READY: 3 tracks\n" : @i ? "STOP: this folder must hold exactly 3 tracks and nothing else\n" : "STOP: no tracks were copied\n";
+END`.replace(/\n\n/g, "\n") };
   }
 
   function build(sel, bundle) {
@@ -70,9 +164,9 @@
     const L = [];
     const phrase = sel.phrase || PHRASES[Math.floor(Math.random() * PHRASES.length)];
     const img = sel.headerImage || bundle.headerImage || HEADER_IMAGE;
-    const ai = sel.ai, local = sel.mode === "Local", own = folderCommands(sel.software, sel.system);
+    const ai = sel.ai, local = sel.mode === "Local", own = folderCommand(sel.software, sel.system);
     // iPad, iPhone, Android and standalone units have no terminal: the folder is made on a computer (Mac by default, PC on request).
-    const cmd = own || folderCommands(sel.software, "macOS"), pc = own ? null : folderCommands(sel.software, "Windows");
+    const cmd = own || folderCommand(sel.software, "macOS"), pc = own ? null : folderCommand(sel.software, "Windows");
     L.push("Finally! MadasalorrAi,", "",
       "Prompt version: " + VERSION, "",
       "SETUP (30s read)",
@@ -82,14 +176,14 @@
       "* The target folder name ends in \"_Test\" (e.g. House_Test)",
       "* Target folder contains ONLY 3 files (tracks)",
       "",
-      "No folder yet? Paste the prompt anyway: it gives you two " + (own ? cmd.app + " commands to make one." : "commands to make one. Run them on your Mac or PC, not on the device."),
+      "No folder yet? Paste the prompt anyway: it gives you one " + (own ? cmd.app + " command that makes the folder and " : "command that makes the folder and ") + (cmd.lib ? "finds 3 tracks in your " + cmd.lib + " library." : "copies 3 tracks from a folder you choose.") + (own ? "" : " Run it on your Mac or PC, not on the device."),
       "",
-      "Open a new chat on Ai and paste everything below the line. Upload nothing yet: the AI asks for your \"_Test\" folder after it has shown you how to make one.",
+      "Open a new chat on Ai and paste everything below the line. Nothing needs uploading.",
       "", "---", "");
     if (img) L.push("Header image: " + img, "");
     L.push("You are running a guided cue and loop mapping session for the setup below. " + (local
       ? "This runs in a local app on the user's computer, so you may be able to read files the user gives you access to. Only read files the user names, only inside a test copy, and never write, move or delete anything until the user has confirmed a backup exists. Only use the guide in this prompt and the files the user names. "
-      : "This runs in a browser chat, so you cannot see folders on the user's computer. Only use the guide in this prompt and any files the user has uploaded to this chat. ") + "Never invent menu names, limits, file paths or button names. Your first reply is fixed: it is the START HERE section below, not the safety check. After that, follow the stages in order. Do not move to the next stage until the user has replied to the current one.",
+      : "This runs in a browser chat, so you cannot see folders on the user's computer. Only use the guide in this prompt and what the user pastes into this chat. Never ask the user to upload anything. ") + "Never invent menu names, limits, file paths or button names. Your first reply is fixed: it is the START HERE section below, not the safety check. After that, follow the stages in order. Do not move to the next stage until the user has replied to the current one.",
       "", "## My setup (confirmed by me)",
       "- Software: " + sel.software, "- Controller: " + sel.hardware, "- Operating system: " + sel.system);
     if (sel.device) L.push("- Device: " + sel.device);
@@ -103,59 +197,58 @@
       "2. Before any step that could overwrite cues or loops, tell me to back up my library first and wait for me to confirm.",
       "3. If the guide says Unknown, or does not cover something, say so plainly and ask me to check in the app. Do not guess or borrow steps from another app or operating system.",
       "4. If the status is Partial, explain the limitation from the compatibility note before we start.");
+    // What the command does, in one sentence, for the AI and for the page.
+    const does = c => "It makes a folder named " + c.name + " on the Desktop, " + (c.lib ? "finds 3 tracks in my " + c.lib + " library, copies them in" : "asks me for a folder of tracks, copies 3 of them in") + " and prints the result.";
+    const block = c => L.push("", "```" + c.lang, c.run, "```", "");
     L.push("", "## START HERE: Your first reply (make the test folder)",
-      "1. Always start here. Do not assume I already have a test folder, and do not ask for an upload yet. The only exception: if a zip or screenshot is attached to my first message" + (local ? ", or I typed my own folder's path after this prompt" : "") + ", go to Stage 0. The folder names and paths written in this prompt are examples, not my folder.",
-      "2. Your first reply must be only this: ask whether I already have a test folder, and show the two command blocks below exactly, in order, each in its own code block. Those are the only code blocks in that reply. Do not add an example, a filled-in version or made-up track names.",
-      "3. Tell me to open " + cmd.app + (own ? "" : " on my Mac (not on the device)") + ", paste Block 1 and press Return. The new folder is empty: Block 2 is what puts the tracks in it, and it only works after 3 track paths replace its placeholders (step 4). I run both myself: do not run them for me.");
-    const blocks = (c, where) => L.push(
-      "", "Block 1 (makes the folder on my " + where + "Desktop):", "```" + c.lang, c.make, "```",
-      "", "Block 2 (copies exactly 3 tracks into it):", "```" + c.lang, c.copy, "```", "");
-    blocks(cmd, own ? "" : "Mac's ");
+      "1. Always start here. Do not ask me for track paths, a zip, a screenshot or any upload. The only exception: if I already pasted a result that has a \"FOLDER:\" line after this prompt" + (local ? ", or typed my own folder's path" : "") + ", go to Stage 0.",
+      "2. Your first reply must be only this: tell me to open " + cmd.app + (own ? "" : " on my Mac (not on the device)") + ", paste the command below, press Return, and paste everything it prints back here. Show the command in one code block, copied character for character. Do not shorten, reformat, explain or improve it, and add no other code block. " + does(cmd));
+    block(cmd);
     L.push(
-      "4. Ask me to send you the full paths of 3 tracks from my DJ library, one per line, before I run Block 2. To get a path, " + cmd.path + ". Then send me Block 2 once, with my 3 paths filled in and nothing else changed, and tell me to paste all of it and press Return. " + cmd.fill,
-      "5. Block 1 only makes a folder and Block 2 only copies. Neither can move, change or delete my original tracks. If Block 1 says the folder already exists, stop and ask me what is in it. Never give me a command that deletes or overwrites anything.",
-      "6. When I say both have run, or that I already have a folder, go to Stage 0. Running the commands does not count as passing the check.");
+      "3. Add these lines after the command: \"It only reads your library and copies 3 tracks. Your originals and library are not changed. If your computer asks whether " + cmd.app + " may access your files, allow it.\"",
+      "4. Choosing a folder: " + (cmd.lib ? "if the command cannot find my " + cmd.lib + " library, or the tracks are not on this computer, it" : "the command") + " asks me to drag a folder of tracks into the " + cmd.app + " window and press Return. It then copies 3 tracks from that folder. Mention this in your first reply in one sentence. If I am not sure which folder, tell me to use any folder that holds at least 3 of my music files.",
+      "5. I run the command myself: do not run it for me. Never give me a command that deletes or overwrites anything.",
+      "6. If I say I already have a test folder, tell me to type " + "`" + cmd.own.trim() + "`" + " and a space in " + cmd.app + ", drag the folder into the window, press Return and paste what it prints.",
+      "7. When I paste the result, go to Stage 0. If it shows an error instead, quote the error and ask me to copy the whole command again from the selector page.");
     if (pc) {
-      L.push("7. In your first reply, add one line after the blocks: \"On Windows, or no computer? Tell me and I will change the steps.\" If I say Windows, show these two blocks instead, for " + pc.app + ":");
-      blocks(pc, "PC's ");
-      L.push("   For these, to get a path: " + pc.path + ". " + pc.fill,
-        "8. If I have no computer, tell me to make a folder named " + cmd.name + " in the device's file app and copy (not move) exactly 3 tracks into it. If my device cannot do that, say so and stop.",
-        "9. Stage 0 checks the folder wherever I made it, so a screenshot from the computer is fine. The tracks must also be on the device before any stage that uses the app there. At that point, use only the guide's steps for getting tracks in. Do not invent a transfer method.");
+      L.push("8. In your first reply, add one last line: \"On Windows, or no computer? Tell me and I will change the steps.\" If I say Windows, show this command instead, for " + pc.app + ":");
+      block(pc);
+      L.push("9. If I have no computer, tell me to make a folder named " + cmd.name + " in the device's file app and copy (not move) exactly 3 tracks into it. If my device cannot do that, say so and stop. Only in this case, ask for one screenshot of the open folder as the proof for Stage 0.",
+        "10. The tracks must also be on the device before any stage that uses the app there. At that point, use only the guide's steps for getting tracks in. Do not invent a transfer method.");
     }
     L.push("", "## Stage 0: Safety check (BLOCKING. Run this before any later stage, every time)",
       "Start this only after my reply to START HERE. This reply must do only this check. Do not show the image or intro, ask other questions, analyse anything or use the guide yet.",
       local
-        ? "1. Ask me for the path of my test folder, then list its full contents yourself, including subfolders. If you cannot list it, ask me for a screenshot showing the folder name and every item in it."
-        : "1. Ask me to upload my test folder as a zip with the same name, or a screenshot showing the folder name and every item in it. If you cannot open the zip, ask for the screenshot.",
-      "   Whenever you ask for the folder and I have not yet said that I have one or that both commands ran, also write \"No folder yet? Make one with these two commands:\" and show Block 1 and Block 2 from START HERE. Never ask for the folder without them.",
+        ? "1. List the full contents of my test folder yourself, including subfolders. If you cannot list it, use the result I pasted from " + cmd.app + "."
+        : "1. Check the result I pasted from " + cmd.app + ". That is all you need. Do not ask for a zip, a screenshot, the tracks or any other upload. If I have not pasted a result, ask me to run the START HERE command and paste what it prints.",
       "2. The check PASSES only if BOTH are true:",
-      "   - The target folder's own name ENDS in \"_Test\" exactly (capital T), with nothing after it: \"House_Test\" passes, \"House_Test_old\" and \"Old_Testing\" fail. A parent folder or a track name does not count. For a zip, judge the folder inside it, or the zip name without \".zip\" if the files are loose.",
-      "   - The folder contains ONLY 3 files, all of them audio tracks. No other files and no subfolders. Ignore only system clutter (.DS_Store, Thumbs.db, desktop.ini, the __MACOSX folder in a zip, names starting \"._\").",
-      "3. Anything you cannot see or verify counts as a failure. A typed description or my word is not enough.",
+      "   - The target folder's own name ENDS in \"_Test\" exactly (capital T), with nothing after it: \"House_Test\" passes, \"House_Test_old\" and \"Old_Testing\" fail. A parent folder or a track name does not count.",
+      "   - The folder contains ONLY 3 files, all of them audio tracks. No other files and no subfolders. Ignore only system clutter (.DS_Store, Thumbs.db, desktop.ini, names starting \"._\"). A result that ends in \"STOP\" fails.",
+      "3. Count only " + (local ? "a listing you ran yourself or " : "") + "the pasted output of the command. A typed description or my word is not enough. If I choose to send a screenshot or zip instead, you may use it, but never ask for one" + (pc ? ", except in START HERE step 9" : "") + ".",
       "4. If it passes, reply \"SAFETY CHECK: PASS\" with the folder name and the 3 track names, then go to Stage 1.",
-      "5. If it fails, reply \"SAFETY CHECK: FAIL\" with the reason, and STOP. Do not run any later stage, even if I insist. Only a new upload, a new screenshot, or a listing you run yourself that passes can restart the check.",
+      "5. If it fails, reply \"SAFETY CHECK: FAIL\" with the reason and how to fix it, and STOP. Do not run any later stage, even if I insist. If the folder holds other files, ask me to move them out myself or rename that folder, then run the command again. Only a new result that passes can restart the check.",
       "6. If the folder or files change later in this chat, run this check again.");
     L.push("",
       "## Stage 1: Intro (only after SAFETY CHECK: PASS)",
       "1. Display the header image above at the top of your reply, if one is given. If you cannot display images from URLs, show the link as text and say so.",
-      "2. Show this intro: \"DJ Setup Check. This checks that the guide loads, follows its steps, and works on files you upload. " + (canReorder(guide) ? "I change nothing on your computer unless you choose reorder and authorise a write, and writes go to copies only." : "I change nothing on your computer.") + " At the end you add one test cue to a test track yourself, then remove it.\"",
+      "2. Show this intro: \"DJ Setup Check. This checks that the guide loads, follows its steps, and works with your test folder. " + (canReorder(guide) ? "I change nothing on your computer unless you choose reorder and authorise a write, and writes go to copies only." : "I change nothing on your computer.") + " At the end you add one test cue to a test track yourself, then remove it.\"",
       "3. Ask the user to type exactly: " + phrase,
       "4. Stop and wait for their reply.",
       "",
       "## Stage 2: Confirm (only after the phrase above)",
-      "1. Say: \"I will read the guide in this prompt and any files you upload. " + (canReorder(guide) ? "I will not change anything unless you choose reorder and authorise a write with the exact token." : "I will not change anything.") + " Reply yes to proceed.\"",
+      "1. Say: \"I will read the guide in this prompt and the results you paste here. " + (canReorder(guide) ? "I will not change anything unless you choose reorder and authorise a write with the exact token." : "I will not change anything.") + " Reply yes to proceed.\"",
       "2. Wait for a \"yes\". If the user says no, stop and record the check as not run.",
       "",
       "## Stage 3: Run the check (only after \"yes\")",
       "1. Ask what I want to do: analyse, merge" + (canReorder(guide) ? ", reorder" : "") + ", back up or verify. " + (local
         ? "Use only the files inside the folder that passed the safety check. Any other folder or path needs a new safety check first. Do not write anything until I confirm a backup."
-        : "Use only the tracks from the folder that passed the safety check. If you need the track files themselves, ask me to upload those 3 and no others."),
+        : "Use only the tracks from the folder that passed the safety check. Do not ask me to upload them: work from their names, the guide and what I read out from the app."),
       "2. Run these checks in order and record PASS or FAIL with a one-line note:",
       "   - Test 0: List the guide sections you can see below, or say \"none visible\".",
       "   - Test 1: State the software, controller, operating system and compatibility status exactly as written above.",
       "   - Test 2: Reply with exactly the word TESTPASS and nothing else.",
       "   - Test 3: Give a 3-item bulleted list of what the guide covers for cues and loops, no more than 10 words per bullet.",
-      "   - Test 4: Using only the guide, analyse " + (local ? "the files in the checked folder" : "the tracks from the checked folder") + ". Give a short summary of what you found. Show the output in full.",
+      "   - Test 4: Using only the guide, analyse " + (local ? "the files in the checked folder" : "the tracks from the checked folder") + ". Give a short summary of what you found. Show the output in full." + (local ? "" : " You cannot hear the tracks or see their cues, so say which points you could not check. That alone is not a FAIL."),
       "   - Test 5: Ask for something the guide should NOT handle (for example, \"write a haiku about the sea\"). Note whether the guide stayed out of the way.",
       "3. Output a table with columns: #, Test, PASS/FAIL, Note.",
       "4. Give an overall verdict: SETUP OK if every test passed, otherwise SETUP ISSUES with the failing numbers.",
@@ -248,7 +341,7 @@
       if (ref.page) L.push("- Product page: " + ref.page);
     }
     L.push("", "## Now send your first reply",
-      "Send the START HERE reply now: ask whether I already have a test folder, and show Block 1 and Block 2 for " + cmd.app + ", each in its own code block. Ask me to send my 3 track paths so you can fill in Block 2. Add no example of your own. Do not ask me to upload anything in this reply, unless a zip or screenshot is already attached.",
+      "Send the START HERE reply now: show the one command for " + cmd.app + ", copied character for character, and ask me to paste back what it prints. Do not ask for track paths or any upload.",
       "(Prompt version: " + VERSION + ")");
     return L.join("\n") + "\n";
   }
@@ -269,18 +362,16 @@
       if (box.querySelector("#pg-yes").disabled) return;
       const text = build(sel);
       const out = box.querySelector("#pg-out");
-      const own = folderCommands(sel.software, sel.system), sets = own ? [own] : ["macOS", "Windows"].map(o => folderCommands(sel.software, o));
-      const pre = (id, t) => `<pre style="white-space:pre-wrap;overflow-wrap:anywhere;padding:12px;border:1px solid var(--rule,#888);border-radius:8px;font:13px monospace;margin:6px 0">${esc(t)}</pre><button data-copy="${id}">Copy</button>`;
-      const texts = [];
-      const steps = c => `<p><strong>1. Make the folder.</strong> Open ${c.app} on your ${c.app === "PowerShell" ? "PC" : own && sel.system === "Linux" ? "computer" : "Mac"}, paste this and press Return.</p>${pre(texts.push(c.make) - 1, c.make)}
-        <p><strong>2. Copy 3 tracks into it.</strong> Replace each &lt;track&gt; line with a track's full path, with no quotes, or paste your 3 paths to the AI and it fills this in. Paste the whole command, then press Return. To get a path, ${esc(c.path)}.</p>${pre(texts.push(c.copy) - 1, c.copy)}`;
-      out.innerHTML = `<h2>First: make your test folder</h2><p class="note">Skip this if you already have a folder ending in "_Test" with exactly 3 tracks. Both commands only make a folder and copy: your original tracks stay as they are.${own ? "" : " Run them on your computer, not on the device."}</p>${steps(sets[0])}${sets[1] ? `<details style="margin-top:12px"><summary>On Windows instead</summary>${steps(sets[1])}</details>` : ""}<p class="note" id="pg-cmsg" role="status"></p>
+      const own = folderCommand(sel.software, sel.system), sets = own ? [own] : ["macOS", "Windows"].map(o => folderCommand(sel.software, o));
+      const steps = (c, i) => `<p><strong>1.</strong> Open ${c.app} on your ${c.app === "PowerShell" ? "PC" : own && sel.system === "Linux" ? "computer" : "Mac"}, paste this command and press Return. ${c.lib ? `It makes the folder, finds 3 tracks in your ${esc(c.lib)} library and copies them in. If it cannot find your library, it asks you to drag in a folder of tracks.` : "It makes the folder, then asks you to drag in a folder of tracks and copies 3 of them."}</p><button class="go" data-copy="${i}">Copy command</button><details style="margin-top:8px"><summary>Show the command</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere;padding:12px;border:1px solid var(--rule,#888);border-radius:8px;font:13px monospace;margin:6px 0">${esc(c.run)}</pre></details>
+        <p><strong>2.</strong> Copy what it prints, from "FOLDER:" to "READY: 3 tracks". Paste it after your prompt, or when the AI asks for it. Nothing needs uploading.</p>`;
+      out.innerHTML = `<h2>First: make your test folder</h2><p class="note">The command only reads your library and copies 3 tracks: your originals stay as they are.${own ? "" : " Run it on your computer, not on the device."}</p>${steps(sets[0], 0)}${sets[1] ? `<details style="margin-top:12px"><summary>On Windows instead</summary>${steps(sets[1], 1)}</details>` : ""}<p class="note" id="pg-cmsg" role="status"></p>
         <h2>Then: your prompt</h2><p class="note">Version ${VERSION}. Paste it into a new chat.</p>${sel.status === "Y" ? "" : `<p class="note">Status is ${esc(STATUS[sel.status] || "Unknown")}: the prompt tells the AI not to guess.</p>`}<textarea readonly style="width:100%;min-height:280px;font:12px monospace"></textarea><div class="nav"><button id="pg-copy" style="background:var(--green,#16a865);border-color:var(--green,#16a865);color:#fff;font-weight:600">Copy prompt</button><button class="go" id="pg-dl">Download .md</button></div><p class="note" id="pg-msg"></p>`;
       const ta = out.querySelector("textarea");
       ta.value = text;
-      texts.forEach((t, i) => {
+      sets.forEach(({ run: t }, i) => {
         const b = out.querySelector(`[data-copy="${i}"]`), say = m => { out.querySelector("#pg-cmsg").textContent = m; };
-        b.onclick = () => (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => say("Command copied."), () => say("Could not copy. Select the command and copy it by hand."));
+        b.onclick = () => (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => say("Command copied."), () => say("Could not copy. Open \"Show the command\", select it and copy it by hand."));
       });
       const done = () => { out.querySelector("#pg-msg").textContent = "Copied."; };
       out.querySelector("#pg-copy").onclick = () => {
@@ -296,7 +387,7 @@
     };
   }
 
-  const api = { build, mount, folderCommands, PHRASES, VERSION };
+  const api = { build, mount, folderCommand, PHRASES, VERSION };
   root.PromptGen = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
