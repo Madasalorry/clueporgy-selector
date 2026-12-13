@@ -7,8 +7,8 @@
   // Set to the header image URL (or a relative file path) to show it in every prompt; empty omits it.
   const HEADER_IMAGE = "https://madasalorry.github.io/clueporgy-selector/header.webp";
 
-  // Shown at the top and bottom of every prompt, so a screenshot shows which one was used. Change it with every wording change.
-  const VERSION = "2026-12-13e";
+  // Shown at the top and bottom of every prompt, so a screenshot shows which one was used. Change it with every wording change, here and in the ?v= of each page's script tags (test_prompts.js checks).
+  const VERSION = "2026-12-13f";
 
   const AI_SITE = { ChatGPT: "chatgpt.com", Claude: "claude.ai", Grok: "grok.com", Gemini: "gemini.google.com" };
 
@@ -81,7 +81,7 @@
       "",
       "No folder yet? Paste the prompt anyway: it gives you two " + (own ? cmd.app + " commands to make one." : "commands to make one. Run them on your Mac or PC, not on the device."),
       "",
-      "Open a new chat on Ai and paste everything below the line. Nothing needs uploading except your folder ending in \"_Test\".",
+      "Open a new chat on Ai and paste everything below the line. Upload nothing yet: the AI asks for your \"_Test\" folder after it has shown you how to make one.",
       "", "---", "");
     if (img) L.push("Header image: " + img, "");
     L.push("You are running a guided cue and loop mapping session for the setup below. " + (local
@@ -124,6 +124,7 @@
       local
         ? "1. Ask me for the path of my test folder, then list its full contents yourself, including subfolders. If you cannot list it, ask me for a screenshot showing the folder name and every item in it."
         : "1. Ask me to upload my test folder as a zip with the same name, or a screenshot showing the folder name and every item in it. If you cannot open the zip, ask for the screenshot.",
+      "   Whenever you ask for the folder and I have not yet said that I have one or that both commands ran, also write \"No folder yet? Make one with these two commands:\" and show Block 1 and Block 2 from START HERE. Never ask for the folder without them.",
       "2. The check PASSES only if BOTH are true:",
       "   - The target folder's own name ENDS in \"_Test\" exactly (capital T), with nothing after it: \"House_Test\" passes, \"House_Test_old\" and \"Old_Testing\" fail. A parent folder or a track name does not count. For a zip, judge the folder inside it, or the zip name without \".zip\" if the files are loose.",
       "   - The folder contains ONLY 3 files, all of them audio tracks. No other files and no subfolders. Ignore only system clutter (.DS_Store, Thumbs.db, desktop.ini, the __MACOSX folder in a zip, names starting \"._\").",
@@ -265,9 +266,19 @@
       if (box.querySelector("#pg-yes").disabled) return;
       const text = build(sel);
       const out = box.querySelector("#pg-out");
-      out.innerHTML = `<h2>Your prompt</h2>${sel.status === "Y" ? "" : `<p class="note">Status is ${esc(STATUS[sel.status] || "Unknown")}: the prompt tells the AI not to guess.</p>`}<textarea readonly style="width:100%;min-height:280px;font:12px monospace"></textarea><div class="nav"><button id="pg-copy" style="background:var(--green,#16a865);border-color:var(--green,#16a865);color:#fff;font-weight:600">Copy prompt</button><button class="go" id="pg-dl">Download .md</button></div><p class="note" id="pg-msg"></p>`;
+      const own = folderCommands(sel.software, sel.system), sets = own ? [own] : ["macOS", "Windows"].map(o => folderCommands(sel.software, o));
+      const pre = (id, t) => `<pre style="white-space:pre-wrap;overflow-wrap:anywhere;padding:12px;border:1px solid var(--rule,#888);border-radius:8px;font:13px monospace;margin:6px 0">${esc(t)}</pre><button data-copy="${id}">Copy</button>`;
+      const texts = [];
+      const steps = c => `<p><strong>1. Make the folder.</strong> Open ${c.app} on your ${c.app === "PowerShell" ? "PC" : own && sel.system === "Linux" ? "computer" : "Mac"}, paste this and press Return.</p>${pre(texts.push(c.make) - 1, c.make)}
+        <p><strong>2. Copy 3 tracks into it.</strong> Replace each &lt;track&gt; with a track's full path, or paste your 3 paths to the AI and it fills this in. To get a path, ${esc(c.path)}.</p>${pre(texts.push(c.copy) - 1, c.copy)}`;
+      out.innerHTML = `<h2>First: make your test folder</h2><p class="note">Skip this if you already have a folder ending in "_Test" with exactly 3 tracks. Both commands only make a folder and copy: your original tracks stay as they are.${own ? "" : " Run them on your computer, not on the device."}</p>${steps(sets[0])}${sets[1] ? `<details style="margin-top:12px"><summary>On Windows instead</summary>${steps(sets[1])}</details>` : ""}<p class="note" id="pg-cmsg" role="status"></p>
+        <h2>Then: your prompt</h2><p class="note">Version ${VERSION}. Paste it into a new chat.</p>${sel.status === "Y" ? "" : `<p class="note">Status is ${esc(STATUS[sel.status] || "Unknown")}: the prompt tells the AI not to guess.</p>`}<textarea readonly style="width:100%;min-height:280px;font:12px monospace"></textarea><div class="nav"><button id="pg-copy" style="background:var(--green,#16a865);border-color:var(--green,#16a865);color:#fff;font-weight:600">Copy prompt</button><button class="go" id="pg-dl">Download .md</button></div><p class="note" id="pg-msg"></p>`;
       const ta = out.querySelector("textarea");
       ta.value = text;
+      texts.forEach((t, i) => {
+        const b = out.querySelector(`[data-copy="${i}"]`), say = m => { out.querySelector("#pg-cmsg").textContent = m; };
+        b.onclick = () => (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => say("Command copied."), () => say("Could not copy. Select the command and copy it by hand."));
+      });
       const done = () => { out.querySelector("#pg-msg").textContent = "Copied."; };
       out.querySelector("#pg-copy").onclick = () => {
         if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, () => { ta.select(); document.execCommand("copy"); done(); });
@@ -282,7 +293,7 @@
     };
   }
 
-  const api = { build, mount, folderCommands, PHRASES };
+  const api = { build, mount, folderCommands, PHRASES, VERSION };
   root.PromptGen = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
