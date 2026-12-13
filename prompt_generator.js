@@ -47,11 +47,13 @@
     const name = slug(software).split("-")[0] + "_stage_Test";
     if (system === "Windows") {
       const dir = `"$([Environment]::GetFolderPath('Desktop'))\\${name}"`;
-      return { name, app: "PowerShell", lang: "powershell", path: "right-click the track in File Explorer and choose \"Copy as path\" (keep the quote marks)",
+      return { name, app: "PowerShell", lang: "powershell", path: "right-click the track in File Explorer and choose \"Copy as path\", then change its double quotes to single quotes",
+        quote: "Put each path in single quotes, never double quotes: PowerShell treats a $ inside double quotes as code. Write any apostrophe in a name twice, like this: 'It''s Late.mp3'.",
         make: `New-Item -ItemType Directory -Path ${dir}`, copy: `Copy-Item -LiteralPath <track1>,<track2>,<track3> -Destination ${dir}` };
     }
     if (system !== "macOS" && system !== "Linux") return null;
     return { name, app: "Terminal", lang: "bash", path: system === "macOS" ? "drag the track from Finder into the Terminal window" : "drag the track from your file manager into the Terminal window",
+      quote: "Put each path in single quotes, never double quotes: Terminal treats a $ inside double quotes as code. Write any apostrophe in a name as '\\'', like this: 'It'\\''s Late.mp3'. If a path I send already has backslashes before its spaces, Terminal has escaped it: use it as it is, with no quotes.",
       make: `mkdir ~/Desktop/${name}`, copy: `cp -pn <track1> <track2> <track3> ~/Desktop/${name}/` };
   }
 
@@ -96,10 +98,10 @@
       "1. If my first message already includes the folder, a zip, a screenshot or its path, skip this section and run Stage 0.",
       "2. Otherwise your first reply must be only this: ask whether I already have a test folder" + (cmd ? ", and show the two command blocks below exactly, in order, each in its own code block." : "."));
     if (cmd) L.push(
-      "3. Tell me to open " + cmd.app + ", paste Block 1 and press Return. Block 2 comes next, once my 3 tracks are filled in (step 4). I run both myself: do not run them for me.",
+      "3. Tell me to open " + cmd.app + ", paste Block 1 and press Return. The new folder is empty: Block 2 is what puts the tracks in it, and it only works after 3 track paths replace its placeholders (step 4). I run both myself: do not run them for me.",
       "", "Block 1 (makes the folder on my Desktop):", "```" + cmd.lang, cmd.make, "```",
       "", "Block 2 (copies exactly 3 tracks into it):", "```" + cmd.lang, cmd.copy, "```", "",
-      "4. Before I run Block 2, tell me to replace <track1>, <track2> and <track3> with the full paths of 3 tracks from my DJ library. To get a path, " + cmd.path + ". If I send you the 3 paths instead, give me Block 2 with them filled in and correctly quoted.",
+      "4. Before I run Block 2, tell me to replace <track1>, <track2> and <track3> with the full paths of 3 tracks from my DJ library. To get a path, " + cmd.path + ". If I send you the 3 paths instead, give me Block 2 with them filled in. " + cmd.quote,
       "5. Block 1 only makes a folder and Block 2 only copies. Neither can move, change or delete my original tracks. If Block 1 says the folder already exists, stop and ask me what is in it. Never give me a command that deletes or overwrites anything.",
       "6. When I say both have run, go to Stage 0. Running the commands does not count as passing the check.");
     else L.push("3. There is no terminal on this system. Tell me to make a folder whose name ends in \"_Test\" (for example, " + slug(sel.software).split("-")[0] + "_stage_Test) on a computer or in the device's file app, and copy exactly 3 tracks into it. Copy them, do not move them.",
