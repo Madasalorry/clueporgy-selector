@@ -10,7 +10,7 @@
   const AI_SITE = { ChatGPT: "chatgpt.com", Claude: "claude.ai", Grok: "grok.com", Gemini: "gemini.google.com" };
 
   // Offer "reorder" only if the guide documents it: a line that just records it as Unknown does not count.
-  const REORDER_UNKNOWN = /^\s*-\s*\**(Reorder:\**\s*\**Unknown|Reordering [^\n]*Unknown\.\s*$|Steps\**\s*\([^)]*reorder[^)]*\):\s*\**Unknown)/i;
+  const REORDER_UNKNOWN = /^\s*-\s*\**(Reorder( cues| cues or loops on the unit)?:\**\s*\**(Unknown|no method|moving clips is not described)|Reordering [^\n]*Unknown\.\s*$|Steps\**\s*\([^)]*reorder[^)]*\):\s*\**Unknown|Name, colour, delete, reorder cues:\s*\**Unknown)/i;
   const canReorder = guide => !!guide && guide.split("\n").some(l => /re-?order/i.test(l) && !REORDER_UNKNOWN.test(l));
 
   // How each software keeps cues decides how a reorder can be done.
@@ -27,6 +27,15 @@
     if (software === "Rekordbox") return [
       "- rekordbox keeps cues in its library database, not in the audio files. Do not write the database with a script.",
       "- Where the guide gives [Sort Hot Cues by Time], use it instead of a script. It cannot be undone, so back up first. It does not sort memory cues or loops."];
+    if (software === "Traktor Pro") return [
+      "- Traktor keeps cues in its collection (collection.nml). Do not edit the collection with a script.",
+      "- Use the in-app MAP method from the guide. Cues and loops share one bank of 8 buttons, so ask me how to order them together before I move anything."];
+    if (software === "VirtualDJ") return [
+      "- VirtualDJ keeps cues in its own database (database.xml), not in the audio files. Do not write the database with a script.",
+      "- The guide documents sorting by time (autoSortCues, or sort_cues from a custom button), not dragging pads. Use that, after a database backup."];
+    if (software === "Traktor Play") return [
+      "- Traktor Play keeps cues in its own collection. Do not edit the collection with a script.",
+      "- Use the in-app MAP method from the guide. A point already on the target button is replaced, so move into empty buttons first."];
     if (software === "Ableton Live") return [
       "- Ableton Live has no numbered cue pads for locators: they are already listed in time order. Say so and do not write a script unless I ask about clips."];
     return [];

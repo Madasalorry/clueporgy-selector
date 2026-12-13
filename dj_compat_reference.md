@@ -14,6 +14,7 @@ Key: Yes / Partial / Unknown / – (not listed in the data: not supported, not a
 | Ableton Live | macOS 14.8.9 (Live 13) / 11.7.10 (Live 12) | Windows 11 24H2 (Live 13) / Windows 10 22H2 (Live 12) | – | – | – | Push 3 Standalone, Live Intro or higher | https://www.ableton.com/en/shop/live-13/ |
 | VirtualDJ | Unknown (VirtualDJ's own pages disagree: macOS 10.14/10.15 vs macOS 12 to 27) | Windows 10 (1709 or later) | – | – | – | – | https://www.virtualdj.com/wiki/Minimum system requirements.html |
 | Mixxx | macOS 11 | Windows 10 build 1809 | – | – | Ubuntu 22.04 or later | – | https://mixxx.org/download/ |
+| Traktor Pro | 13 Ventura (Traktor Pro 4) | Windows 11 (4.5.1 and later; Windows 10 stays on 4.5.0) | – | – | – | – | https://support.native-instruments.com/support/solutions/articles/69000879296-native-instruments-macos-compatibility |
 | Traktor Play | Unknown | Unknown | – | – | – | – | https://docs.native-instruments.com/online-guides/traktor-play-user-guide/en/setting-up-traktor-play |
 | Engine DJ | – | – | – | – | – | Engine DJ OS on the unit | https://enginedj.com/hardware |
 
@@ -44,7 +45,7 @@ Key: Yes / Partial / Unknown / – (not listed in the data: not supported, not a
 | NI Traktor Kontrol S2 MK3 | Yes | Yes | Yes | – | Not on Android list | https://www.algoriddim.com/hardware |
 | NI Traktor Kontrol S3 | Yes | Yes | Yes | – | Not on Android list | https://www.algoriddim.com/hardware |
 | NI Traktor Kontrol S4 MK3 | Partial | Partial | – | – | Unofficial user-made HID-to-MIDI bridge (beta) only | https://community.algoriddim.com/t/hid-midi-bridge-for-traktor-s4-mk3/43609 |
-| No controller (laptop keyboard/mouse) | Yes | Yes | – | – | Pre-cue needs Split Output and a split cable | https://help.algoriddim.com/user-manual/djay-pro-mac/settings/shortcuts |
+| No controller (laptop keyboard/mouse) | Yes | Yes | – | – | Pre-cue needs Split Output and a split cable | https://help.algoriddim.com/user-manual/djay-pro-mac/settings/keyboard-mouse |
 | iPad (touch, no controller) | – | – | Yes | – | Pre-cue needs Split Output, split cable and PRO | https://help.algoriddim.com/topic/first-steps/audio-setup |
 | Android device (touch, no controller) | – | – | – | Yes | Pre-cue needs Split Output, split cable and PRO | https://help.algoriddim.com/topic/first-steps/audio-setup?os=android |
 | Numark NS4FX | Partial | Partial | – | – | Numark names djay Pro AI as compatible; neither Numark nor Algoriddim states the OS | https://www.numark.com/product/ns4fx |
@@ -155,6 +156,21 @@ Key: Yes / Partial / Unknown / – (not listed in the data: not supported, not a
 | Denon DJ MC7000 | Yes | Yes | Yes | Listed in the Mixxx 2.5 controller list (no per-OS notes) | https://manual.mixxx.org/2.5/en/hardware/manuals.html |
 | Hercules DJControl Inpulse 300 | Yes | Yes | Yes | Listed in the Mixxx 2.5 controller list (no per-OS notes) | https://manual.mixxx.org/2.5/en/hardware/manuals.html |
 | Hercules DJControl Inpulse 500 | Yes | Yes | Yes | Listed in the Mixxx 2.5 controller list (no per-OS notes) | https://manual.mixxx.org/2.5/en/hardware/manuals.html |
+
+## Traktor Pro
+
+| Controller | macOS | Windows | Note | Source |
+|---|---|---|---|---|
+| NI Traktor Kontrol S2 MK3 | Yes | Yes | Windows 11: NI's ASIO driver is blocked; use WASAPI (Exclusive) | https://docs.native-instruments.com/pdf-guides/traktor/TRAKTOR_KONTROL_S2_MK3_Manual_English_1218.pdf |
+| NI Traktor Kontrol S3 | Partial | Yes | macOS: NI lists the S3 and Traktor Pro 4 separately, without pairing them by OS. Windows: the pairing source is for Traktor Pro 3 on Windows 10 | https://support.native-instruments.com/support/solutions/articles/69000879421-i-cannot-find-the-asio-driver-for-my-traktor-kontrol-s2-mk3-s4-mk3-s3-windows- |
+| NI Traktor Kontrol S4 MK3 | Yes | Yes | Windows 11: NI's ASIO driver is blocked; use WASAPI (Exclusive) | https://docs.native-instruments.com/pdf-guides/traktor/TRAKTOR_KONTROL_S4_MK3_Manual_English.pdf |
+| NI Traktor Kontrol Z2 | Partial | Partial | Z2 guides cover older TRAKTOR versions, not Traktor Pro 4. Windows 11 driver version not confirmed | https://support.native-instruments.com/support/solutions/articles/69000879503-my-native-instruments-controller-is-not-listed-in-traktor-s-setup-wizard |
+| Pioneer DDJ-FLX4 | Yes | Yes | Auto-mapped from Traktor Pro 4.4.0. Microphone needs manual setup | https://support.native-instruments.com/support/solutions/articles/69000879383-configuring-the-microphone-inputs-for-the-ddj-flx4 |
+| Pioneer DDJ-FLX2 | Partial | Yes | Auto-mapped from Traktor Pro 4.4.0. Audio problems on some Windows 11 PCs; no page pairs it with macOS by name | https://support.native-instruments.com/support/solutions/articles/69000879414-what-s-new-in-traktor-pro-play-4-5 |
+| Denon DJ MC7000 | Partial | Partial | Needs Denon's Traktor Pro 3 mapping file; no OS stated for it | https://www.denondj.com/downloads.html |
+| Reloop Buddy | Partial | Partial | Named as Traktor Compatible; NI's per-OS steps are for Traktor Play only | https://support.native-instruments.com/support/solutions/articles/69000879434-traktor-controller-setup-guide |
+| Reloop Ready | Partial | Partial | Named as Traktor Compatible; NI's per-OS steps are for Traktor Play only | https://support.native-instruments.com/support/solutions/articles/69000879434-traktor-controller-setup-guide |
+| No controller (laptop keyboard/mouse) | Yes | Yes | Built-in sound card is stereo only: no separate headphone cue | https://docs.native-instruments.com/online-guides/traktor-pro-manual/en/setting-up-traktor |
 
 ## Traktor Play
 

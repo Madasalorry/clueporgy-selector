@@ -22,7 +22,7 @@
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const HW_SUP = [["Pioneer DJ / AlphaTheta", /^Pioneer/], ["Native Instruments", /^NI /], ["Denon DJ", /^Denon/], ["Numark", /^Numark/],
     ["Ableton / Akai", /^(Ableton|Akai)/], ["Reloop", /^Reloop/], ["Hercules", /^Hercules/], ["Apple", /^iPad/], ["Android", /^Android/], ["No controller", /^No controller/]];
-  const SW_SUP = { "djay": "Algoriddim", "Serato DJ": "Serato", "Rekordbox": "AlphaTheta (Pioneer DJ)", "Ableton Live": "Ableton", "VirtualDJ": "Atomix", "Mixxx": "Mixxx (open source)", "Traktor Play": "Native Instruments", "Engine DJ": "Denon DJ (inMusic)" };
+  const SW_SUP = { "djay": "Algoriddim", "Serato DJ": "Serato", "Rekordbox": "AlphaTheta (Pioneer DJ)", "Ableton Live": "Ableton", "VirtualDJ": "Atomix", "Mixxx": "Mixxx (open source)", "Traktor Pro": "Native Instruments", "Traktor Play": "Native Instruments", "Engine DJ": "Denon DJ (inMusic)" };
   const supHw = n => (HW_SUP.find(([, re]) => re.test(n)) || ["Other suppliers"])[0];
   const supSw = n => SW_SUP[n] || "Other suppliers";
   const isTop = (h, s) => TOP15.some(([a, b]) => a === h && b === s);

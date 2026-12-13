@@ -135,7 +135,7 @@ function draw() {
   const ready = done && st.mode && st.ai;
   $("ainote").textContent = done && !ready ? (!st.mode ? "Choose Local or Web, then your AI." : "Now choose your AI.") : "";
   $("next").disabled = !ready;
-  if (window.TestTool) TestTool.mount($("tool"), done ? sw : null);
+  if (window.TestTool) TestTool.mount($("tool"), done ? sw : null, st.os);
   syncPrompt(ready ? { hw, sw } : null);
 }
 // After a prompt was requested, any change of controller, software or OS refreshes the offer for the new combination.

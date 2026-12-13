@@ -38,6 +38,11 @@ const DJ_DATA = {
       minOS: { macOS: "macOS 11", Windows: "Windows 10 build 1809", Linux: "Ubuntu 22.04 or later" },
       minOSSrc: "https://mixxx.org/download/"
     },
+    "Traktor Pro": {
+      platforms: ["macOS","Windows"],
+      minOS: { macOS: "13 Ventura (Traktor Pro 4)", Windows: "Windows 11 (4.5.1 and later; Windows 10 stays on 4.5.0)" },
+      minOSSrc: "https://support.native-instruments.com/support/solutions/articles/69000879296-native-instruments-macos-compatibility"
+    },
     "Traktor Play": {
       platforms: ["macOS","Windows"],
       minOS: { macOS: "Unknown", Windows: "Unknown" },
@@ -76,7 +81,7 @@ const DJ_DATA = {
       "NI Traktor Kontrol S2 MK3": { os: { macOS: "Y", Windows: "Y", iOS: "Y" }, note: "Not on Android list", src: "https://www.algoriddim.com/hardware" },
       "NI Traktor Kontrol S3": { os: { macOS: "Y", Windows: "Y", iOS: "Y" }, note: "Not on Android list", src: "https://www.algoriddim.com/hardware" },
       "NI Traktor Kontrol S4 MK3": { os: { macOS: "P", Windows: "P" }, note: "Unofficial user-made HID-to-MIDI bridge (beta) only", src: "https://community.algoriddim.com/t/hid-midi-bridge-for-traktor-s4-mk3/43609" },
-      "No controller (laptop keyboard/mouse)": { os: { macOS: "Y", Windows: "Y" }, note: "Pre-cue needs Split Output and a split cable", src: "https://help.algoriddim.com/user-manual/djay-pro-mac/settings/shortcuts" },
+      "No controller (laptop keyboard/mouse)": { os: { macOS: "Y", Windows: "Y" }, note: "Pre-cue needs Split Output and a split cable", src: "https://help.algoriddim.com/user-manual/djay-pro-mac/settings/keyboard-mouse" },
       "iPad (touch, no controller)": { os: { iOS: "Y" }, note: "Pre-cue needs Split Output, split cable and PRO", src: "https://help.algoriddim.com/topic/first-steps/audio-setup" },
       "Android device (touch, no controller)": { os: { Android: "Y" }, note: "Pre-cue needs Split Output, split cable and PRO", src: "https://help.algoriddim.com/topic/first-steps/audio-setup?os=android" },
       "Numark NS4FX": { os: { macOS: "P", Windows: "P" }, note: "Numark names djay Pro AI as compatible; neither Numark nor Algoriddim states the OS", src: "https://www.numark.com/product/ns4fx" },
@@ -172,6 +177,18 @@ const DJ_DATA = {
       "Denon DJ MC7000": { os: { macOS: "Y", Windows: "Y", Linux: "Y" }, note: "Listed in the Mixxx 2.5 controller list (no per-OS notes)", src: "https://manual.mixxx.org/2.5/en/hardware/manuals.html" },
       "Hercules DJControl Inpulse 300": { os: { macOS: "Y", Windows: "Y", Linux: "Y" }, note: "Listed in the Mixxx 2.5 controller list (no per-OS notes)", src: "https://manual.mixxx.org/2.5/en/hardware/manuals.html" },
       "Hercules DJControl Inpulse 500": { os: { macOS: "Y", Windows: "Y", Linux: "Y" }, note: "Listed in the Mixxx 2.5 controller list (no per-OS notes)", src: "https://manual.mixxx.org/2.5/en/hardware/manuals.html" }
+    },
+    "Traktor Pro": {
+      "NI Traktor Kontrol S2 MK3": { os: { macOS: "Y", Windows: "Y" }, note: "Windows 11: NI's ASIO driver is blocked; use WASAPI (Exclusive)", src: "https://docs.native-instruments.com/pdf-guides/traktor/TRAKTOR_KONTROL_S2_MK3_Manual_English_1218.pdf" },
+      "NI Traktor Kontrol S3": { os: { macOS: "P", Windows: "Y" }, note: "macOS: NI lists the S3 and Traktor Pro 4 separately, without pairing them by OS. Windows: the pairing source is for Traktor Pro 3 on Windows 10", src: "https://support.native-instruments.com/support/solutions/articles/69000879421-i-cannot-find-the-asio-driver-for-my-traktor-kontrol-s2-mk3-s4-mk3-s3-windows-" },
+      "NI Traktor Kontrol S4 MK3": { os: { macOS: "Y", Windows: "Y" }, note: "Windows 11: NI's ASIO driver is blocked; use WASAPI (Exclusive)", src: "https://docs.native-instruments.com/pdf-guides/traktor/TRAKTOR_KONTROL_S4_MK3_Manual_English.pdf" },
+      "NI Traktor Kontrol Z2": { os: { macOS: "P", Windows: "P" }, note: "Z2 guides cover older TRAKTOR versions, not Traktor Pro 4. Windows 11 driver version not confirmed", src: "https://support.native-instruments.com/support/solutions/articles/69000879503-my-native-instruments-controller-is-not-listed-in-traktor-s-setup-wizard" },
+      "Pioneer DDJ-FLX4": { os: { macOS: "Y", Windows: "Y" }, note: "Auto-mapped from Traktor Pro 4.4.0. Microphone needs manual setup", src: "https://support.native-instruments.com/support/solutions/articles/69000879383-configuring-the-microphone-inputs-for-the-ddj-flx4" },
+      "Pioneer DDJ-FLX2": { os: { macOS: "P", Windows: "Y" }, note: "Auto-mapped from Traktor Pro 4.4.0. Audio problems on some Windows 11 PCs; no page pairs it with macOS by name", src: "https://support.native-instruments.com/support/solutions/articles/69000879414-what-s-new-in-traktor-pro-play-4-5" },
+      "Denon DJ MC7000": { os: { macOS: "P", Windows: "P" }, note: "Needs Denon's Traktor Pro 3 mapping file; no OS stated for it", src: "https://www.denondj.com/downloads.html" },
+      "Reloop Buddy": { os: { macOS: "P", Windows: "P" }, note: "Named as Traktor Compatible; NI's per-OS steps are for Traktor Play only", src: "https://support.native-instruments.com/support/solutions/articles/69000879434-traktor-controller-setup-guide" },
+      "Reloop Ready": { os: { macOS: "P", Windows: "P" }, note: "Named as Traktor Compatible; NI's per-OS steps are for Traktor Play only", src: "https://support.native-instruments.com/support/solutions/articles/69000879434-traktor-controller-setup-guide" },
+      "No controller (laptop keyboard/mouse)": { os: { macOS: "Y", Windows: "Y" }, note: "Built-in sound card is stereo only: no separate headphone cue", src: "https://docs.native-instruments.com/online-guides/traktor-pro-manual/en/setting-up-traktor" }
     },
     "Traktor Play": {
       "Pioneer DDJ-FLX2": { os: { macOS: "Y", Windows: "Y" }, note: "Free Traktor Play, not Traktor Pro. On Windows 11 audio may need WASAPI Exclusive (NI says a fix is coming)", src: "https://www.pioneerdj.com/en/news/2025/ddj-flx2-and-ddj-flx4-support-traktor-play" },
