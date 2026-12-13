@@ -41,6 +41,20 @@
     return [];
   }
 
+  // The two terminal commands that make the test folder, or null where the system has no terminal.
+  // Neither can replace a file: the first stops if the folder exists, the second goes into that new folder.
+  function folderCommands(software, system) {
+    const name = slug(software).split("-")[0] + "_stage_Test";
+    if (system === "Windows") {
+      const dir = `"$([Environment]::GetFolderPath('Desktop'))\\${name}"`;
+      return { name, app: "PowerShell", lang: "powershell", path: "right-click the track in File Explorer and choose \"Copy as path\" (keep the quote marks)",
+        make: `New-Item -ItemType Directory -Path ${dir}`, copy: `Copy-Item -LiteralPath <track1>,<track2>,<track3> -Destination ${dir}` };
+    }
+    if (system !== "macOS" && system !== "Linux") return null;
+    return { name, app: "Terminal", lang: "bash", path: system === "macOS" ? "drag the track from Finder into the Terminal window" : "drag the track from your file manager into the Terminal window",
+      make: `mkdir ~/Desktop/${name}`, copy: `cp -pn <track1> <track2> <track3> ~/Desktop/${name}/` };
+  }
+
   function build(sel, bundle) {
     bundle = bundle || root.PROMPT_BUNDLE || { guides: {}, hardware: {} };
     const guide = bundle.guides[[slug(sel.software), slug(sel.hardware), slug(sel.system)].join("/")];
@@ -48,7 +62,7 @@
     const L = [];
     const phrase = sel.phrase || PHRASES[Math.floor(Math.random() * PHRASES.length)];
     const img = sel.headerImage || bundle.headerImage || HEADER_IMAGE;
-    const ai = sel.ai, local = sel.mode === "Local";
+    const ai = sel.ai, local = sel.mode === "Local", cmd = folderCommands(sel.software, sel.system);
     L.push("Finally! MadasalorrAi,", "",
       "SETUP (30s read)",
       "⚠️ BEFORE PASTING PROMPT:",
@@ -57,6 +71,7 @@
       "* The target folder name ends in \"_Test\" (e.g. House_Test)",
       "* Target folder contains ONLY 3 files (tracks)",
       "",
+      ...(cmd ? ["No folder yet? Paste the prompt anyway: it gives you two " + cmd.app + " commands to make one."] : []),
       "",
       "Open a new chat on Ai and paste everything below the line. Nothing needs uploading except your folder ending in \"_Test\".",
       "", "---", "");
@@ -77,8 +92,20 @@
       "2. Before any step that could overwrite cues or loops, tell me to back up my library first and wait for me to confirm.",
       "3. If the guide says Unknown, or does not cover something, say so plainly and ask me to check in the app. Do not guess or borrow steps from another app or operating system.",
       "4. If the status is Partial, explain the limitation from the compatibility note before we start.");
-    L.push("", "## Stage 0: Safety check (BLOCKING. Run this before anything else, every time)",
-      "Your first reply must do only this check. Do not show the image or intro, ask other questions, analyse anything or use the guide yet.",
+    L.push("", "## Before Stage 0: Make the test folder (only if I do not have one)",
+      "1. If my first message already includes the folder, a zip, a screenshot or its path, skip this section and run Stage 0.",
+      "2. Otherwise your first reply must be only this: ask whether I already have a test folder" + (cmd ? ", and show the two command blocks below exactly, in order, each in its own code block." : "."));
+    if (cmd) L.push(
+      "3. Tell me to open " + cmd.app + ", paste Block 1 and press Return. Block 2 comes next, once my 3 tracks are filled in (step 4). I run both myself: do not run them for me.",
+      "", "Block 1 (makes the folder on my Desktop):", "```" + cmd.lang, cmd.make, "```",
+      "", "Block 2 (copies exactly 3 tracks into it):", "```" + cmd.lang, cmd.copy, "```", "",
+      "4. Before I run Block 2, tell me to replace <track1>, <track2> and <track3> with the full paths of 3 tracks from my DJ library. To get a path, " + cmd.path + ". If I send you the 3 paths instead, give me Block 2 with them filled in and correctly quoted.",
+      "5. Block 1 only makes a folder and Block 2 only copies. Neither can move, change or delete my original tracks. If Block 1 says the folder already exists, stop and ask me what is in it. Never give me a command that deletes or overwrites anything.",
+      "6. When I say both have run, go to Stage 0. Running the commands does not count as passing the check.");
+    else L.push("3. There is no terminal on this system. Tell me to make a folder whose name ends in \"_Test\" (for example, " + slug(sel.software).split("-")[0] + "_stage_Test) on a computer or in the device's file app, and copy exactly 3 tracks into it. Copy them, do not move them.",
+      "4. When I say it is ready, go to Stage 0.");
+    L.push("", "## Stage 0: Safety check (BLOCKING. Run this before any later stage, every time)",
+      "This reply must do only this check. Do not show the image or intro, ask other questions, analyse anything or use the guide yet.",
       local
         ? "1. Ask me for the path of my test folder, then list its full contents yourself, including subfolders. If you cannot list it, ask me for a screenshot showing the folder name and every item in it."
         : "1. Ask me to upload my test folder as a zip with the same name, or a screenshot showing the folder name and every item in it. If you cannot open the zip, ask for the screenshot.",
@@ -186,7 +213,7 @@
       "6. Reply \"CUE TEST: PASS\" only if I confirm both. Otherwise reply \"CUE TEST: FAIL\" with what I saw.",
       "7. Clean up: ask me to delete the test cue, then remove only the playlists or folder entries I created for this test. Never tell me to delete files, or anything I did not create for this test.", "");
     if (guide) {
-      L.push("## Guide (from the project research; the only source you may use)", "", guide.trim());
+      L.push("## Guide (from the project research; the only source you may use)", "", (local ? guide : guide.replace(/^(\*\*Automated config\/write support:\*\*.*test-folder tool.*)$/m, "$1 The tool is optional and only shows on the selector page when Local is chosen; this web chat does not need it.")).trim());
     } else {
       L.push("## Guide", "",
         "No research-generated guide exists for this exact combination (status: Unknown).",
@@ -237,7 +264,7 @@
     };
   }
 
-  const api = { build, mount, PHRASES };
+  const api = { build, mount, folderCommands, PHRASES };
   root.PromptGen = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

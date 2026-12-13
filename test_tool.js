@@ -222,7 +222,8 @@
     if (!software) { el.innerHTML = ""; return; }
     const r = route(software, os), can = r === "tag" || r === "transfer", kind = r === "import" ? IMPORT[software] : undefined, ok = supported();
     const none = TAG[software] || IMPORT[software] ? `The tool cannot write a cue for ${esc(software)} on ${esc(os)}.` : `No cue writer for ${esc(software)}.`;
-    el.innerHTML = `<section class="step"><h2>Optional: test-folder tool</h2>
+    el.innerHTML = `<button data-t="open" aria-expanded="false" style="margin-top:16px">Optional: open the test-folder tool</button>
+      <section class="step" data-t="panel" style="margin-top:10px" hidden><h2>Test-folder tool</h2>
       <p><strong>⚠️ ${CALLOUT}</strong></p>
       <p class="note">Checks a folder ending in "_Test" with exactly 3 tracks${can ? `, backs it up, then adds one "${CUE_NAME}" cue at 10 seconds to each track` : kind ? `, then makes a ${kind === "xml" ? "rekordbox XML" : "Traktor NML"} import file with one "${CUE_NAME}" cue at 10 seconds per track. The tracks are not changed` : ""}. Your files stay on your computer.</p>
       <p class="note">${can ? `${TAG_NOTE[software]}${software === "VirtualDJ" ? "" : " mp4 and m4a need an existing cue."}` : kind ? `Not yet tested in ${esc(software)}. Use copies: importing may replace cues on these tracks.` : `${none} This checks the folder; add the cue by hand (Stage 4 of your prompt).`}${r === "transfer" ? ` Write on a computer, then copy the tracks to your ${esc(os)} device. Not yet tested on a device.` : ""}</p>
@@ -231,6 +232,12 @@
     const q = t => el.querySelector(`[data-t="${t}"]`);
     const say = html => q("log").insertAdjacentHTML("beforeend", html);
     const fail = e => { if (e.name !== "AbortError") say(`<p><strong>Stopped:</strong> ${esc(e.message)}</p>`); };
+    q("open").onclick = () => {
+      const show = q("panel").hidden;
+      q("panel").hidden = !show;
+      q("open").setAttribute("aria-expanded", String(show));
+      q("open").textContent = `Optional: ${show ? "close" : "open"} the test-folder tool`;
+    };
     let dir, found, saved;
     q("pick").onclick = async () => {
       try {
