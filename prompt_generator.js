@@ -8,7 +8,7 @@
   const HEADER_IMAGE = "https://madasalorry.github.io/clueporgy-selector/header.webp";
 
   // Shown at the top and bottom of every prompt, so a screenshot shows which one was used. Change it with every wording change, here and in the ?v= of each page's script tags (test_prompts.js checks).
-  const VERSION = "2026-12-13f";
+  const VERSION = "2026-12-13g";
 
   const AI_SITE = { ChatGPT: "chatgpt.com", Claude: "claude.ai", Grok: "grok.com", Gemini: "gemini.google.com" };
 
@@ -102,14 +102,14 @@
       "4. If the status is Partial, explain the limitation from the compatibility note before we start.");
     L.push("", "## START HERE: Your first reply (make the test folder)",
       "1. Always start here. Do not assume I already have a test folder, and do not ask for an upload yet. The only exception: if a zip or screenshot is attached to my first message" + (local ? ", or I typed my own folder's path after this prompt" : "") + ", go to Stage 0. The folder names and paths written in this prompt are examples, not my folder.",
-      "2. Your first reply must be only this: ask whether I already have a test folder, and show the two command blocks below exactly, in order, each in its own code block.",
+      "2. Your first reply must be only this: ask whether I already have a test folder, and show the two command blocks below exactly, in order, each in its own code block. Those are the only code blocks in that reply. Do not add an example, a filled-in version or made-up track names.",
       "3. Tell me to open " + cmd.app + (own ? "" : " on my Mac (not on the device)") + ", paste Block 1 and press Return. The new folder is empty: Block 2 is what puts the tracks in it, and it only works after 3 track paths replace its placeholders (step 4). I run both myself: do not run them for me.");
     const blocks = (c, where) => L.push(
       "", "Block 1 (makes the folder on my " + where + "Desktop):", "```" + c.lang, c.make, "```",
       "", "Block 2 (copies exactly 3 tracks into it):", "```" + c.lang, c.copy, "```", "");
     blocks(cmd, own ? "" : "Mac's ");
     L.push(
-      "4. Before I run Block 2, tell me to replace <track1>, <track2> and <track3> with the full paths of 3 tracks from my DJ library. To get a path, " + cmd.path + ". If I send you the 3 paths instead, give me Block 2 with them filled in. " + cmd.quote,
+      "4. Ask me to send you the full paths of 3 tracks from my DJ library, one per line, before I run Block 2. To get a path, " + cmd.path + ". Then send me Block 2 once, with my 3 paths filled in and nothing else changed. " + cmd.quote + " Before you send it, check every apostrophe inside a path against that rule and fix any you missed: one wrong apostrophe breaks the whole command.",
       "5. Block 1 only makes a folder and Block 2 only copies. Neither can move, change or delete my original tracks. If Block 1 says the folder already exists, stop and ask me what is in it. Never give me a command that deletes or overwrites anything.",
       "6. When I say both have run, or that I already have a folder, go to Stage 0. Running the commands does not count as passing the check.");
     if (pc) {
@@ -245,7 +245,7 @@
       if (ref.page) L.push("- Product page: " + ref.page);
     }
     L.push("", "## Now send your first reply",
-      "Send the START HERE reply now: ask whether I already have a test folder, and show Block 1 and Block 2 for " + cmd.app + ", each in its own code block. Do not ask me to upload anything in this reply, unless a zip or screenshot is already attached.",
+      "Send the START HERE reply now: ask whether I already have a test folder, and show Block 1 and Block 2 for " + cmd.app + ", each in its own code block. Ask me to send my 3 track paths so you can fill in Block 2. Add no example of your own. Do not ask me to upload anything in this reply, unless a zip or screenshot is already attached.",
       "(Prompt version: " + VERSION + ")");
     return L.join("\n") + "\n";
   }
