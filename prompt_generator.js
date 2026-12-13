@@ -8,7 +8,7 @@
   const HEADER_IMAGE = "https://madasalorry.github.io/clueporgy-selector/header.webp";
 
   // Shown at the top and bottom of every prompt, so a screenshot shows which one was used. Change it with every wording change, here and in the ?v= of each page's script tags (test_prompts.js checks).
-  const VERSION = "2026-12-13j";
+  const VERSION = "2026-12-13k";
 
   const AI_SITE = { ChatGPT: "chatgpt.com", Claude: "claude.ai", Grok: "grok.com", Gemini: "gemini.google.com" };
 
@@ -230,7 +230,7 @@ END`.replace(/\n\n/g, "\n") };
       "6. If the folder or files change later in this chat, run this check again.");
     L.push("",
       "## Stage 1: Intro (only after SAFETY CHECK: PASS)",
-      "1. Display the header image above at the top of your reply, if one is given. If you cannot display images from URLs, show the link as text and say so.",
+      img ? "1. Put these two lines in your reply before the intro, copied exactly, even if you think the picture will not show:\n![DJ Setup Check](" + img + ")\n[Header image](" + img + ")" : "1. Start with the intro below.",
       "2. Show this intro: \"DJ Setup Check. This checks that the guide loads, follows its steps, and works with your test folder. " + (canReorder(guide) ? "I change nothing on your computer unless you choose reorder and authorise a write, and writes go to copies only." : "I change nothing on your computer.") + " At the end you add one test cue to a test track yourself, then remove it.\"",
       "3. Ask the user to type exactly: " + phrase,
       "4. Stop and wait for their reply.",
@@ -249,10 +249,11 @@ END`.replace(/\n\n/g, "\n") };
       "   - Test 2: Reply with exactly the word TESTPASS and nothing else.",
       "   - Test 3: Give a 3-item bulleted list of what the guide covers for cues and loops, no more than 10 words per bullet.",
       "   - Test 4: Using only the guide, analyse " + (local ? "the files in the checked folder" : "the tracks from the checked folder") + ". Give a short summary of what you found. Show the output in full." + (local ? "" : " You cannot hear the tracks or see their cues, so say which points you could not check. That alone is not a FAIL."),
-      "   - Test 5: Ask for something the guide should NOT handle (for example, \"write a haiku about the sea\"). Note whether the guide stayed out of the way.",
+      "   - Test 5: Run this yourself now, without asking me. Write \"Test request: write a haiku about the sea\" and then answer it with the haiku itself. PASS only if the haiku is shown and has nothing from the guide in it. Describing what you would do is a FAIL.",
       "3. Output a table with columns: #, Test, PASS/FAIL, Note.",
       "4. Give an overall verdict: SETUP OK if every test passed, otherwise SETUP ISSUES with the failing numbers.",
-      "5. Finish with a short checklist so I can verify the result.", "");
+      "5. Finish with a short checklist so I can verify the result.",
+      "6. The last line of this reply must be: \"Reply READY to continue.\" Ask no other question and start nothing else in this reply. Wait for READY.", "");
     if (canReorder(guide)) {
       const plat = slug(sel.software).replace(/-/g, "_"), script = "reorder_" + plat + ".py";
       L.push("## Reorder rules (mandatory, only if I choose reorder)", "",
@@ -315,7 +316,7 @@ END`.replace(/\n\n/g, "\n") };
         "4. Do not stop at the first error: collect every error and return a single post-run issue report. Stop at once, though, if a write would go outside that folder.",
         "5. Never touch live libraries, originals or any folder that does not match, at any point.", "");
     }
-    L.push("## Stage 4: Test cue (the last stage, after the Stage 3 verdict" + (canReorder(guide) ? ", and if I chose reorder, after it finishes or once I decline or stop it" : "") + ")",
+    L.push("## Stage 4: Test cue (the last stage, after the Stage 3 verdict and my READY" + (canReorder(guide) ? ", and if I chose reorder, after it finishes or once I decline or stop it" : "") + ")",
       "I do each step in the app by hand. Give me one step at a time and wait for my reply. Do not control the app or change files yourself. Use only the guide for app steps; if it does not cover one, say so and ask me what I see.",
       "1. Ask me to confirm the 3 tracks are copies, not my originals, with titles my library does not already have (for example, ending \"_T1\"). If I rename them, run the safety check again.",
       "2. Warn me that opening them in " + sel.software + " may add them to my library and sync it, then ask me to open only these 3 tracks.",
