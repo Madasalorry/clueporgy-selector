@@ -40,6 +40,7 @@ button.go{font-weight:600;background:var(--blue);border-color:var(--blue);color:
 button:disabled{opacity:.4;cursor:default}
 dialog{border:0;border-radius:14px;padding:0;max-width:560px;width:calc(100% - 32px);background:var(--panel);color:var(--ink)}dialog::backdrop{background:#0009}.dlg{padding:22px}#other-list h3{font-size:16px;margin:14px 0 6px;color:var(--mute)}
 button:focus-visible,.opt:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+dialog#dlg-undo{max-width:680px}#dlg-undo textarea{width:100%;min-height:150px;font:13px ui-monospace,Menlo,monospace;background:var(--bg);color:var(--ink);border:1px solid var(--rule);border-radius:8px;padding:8px;box-sizing:border-box}#dlg-undo .chips span{display:inline-block;margin:4px 6px 0 0;padding:3px 10px;border-radius:99px;background:var(--blue);color:#fff;font-size:13px}#dlg-undo .warn{border:2px solid var(--amber);border-radius:10px;padding:10px 14px;margin:10px 0}#dlg-undo .err{color:#e5484d;font-size:14px}#dlg-undo [hidden]{display:none}
 .nav{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;margin-top:14px}
 .field{margin:12px 0}.field label{display:block;font-weight:600;margin-bottom:6px}
 .note{font-size:13px;color:var(--mute)}
@@ -72,18 +73,31 @@ button:focus-visible,.opt:focus-visible,input:focus-visible,select:focus-visible
     <p class="note" style="margin:14px 0 6px">Which AI?</p><div class="opts" id="o-ai"></div>
   </section>
   <div id="tool"></div>
-  <div class="bar"><div id="ainote" class="note"></div><div style="display:flex;gap:10px"><button id="restart">Start over</button><button class="go" id="next" disabled>Get my prompt</button></div></div>
+  <div class="bar"><div id="ainote" class="note"></div><div style="display:flex;gap:10px"><button id="undo-open">Undo a run</button><button id="restart">Start over</button><button class="go" id="next" disabled>Get my prompt</button></div></div>
   <p class="note" id="upd" role="status"></p>
   <div id="out"></div>
   <p class="note">Statuses come from the researched reference data. <span class="pill Y">Supported</span><span class="pill P">Partial</span> Always check the linked source before relying on a result.</p>
   <div class="links"><a href="selector_controller_first.html">Classic: controller first</a><a href="selector_os_first.html">Classic: OS first</a><a href="setup_selector_preview.html">Classic: software first</a></div>
 </main>
 <dialog id="dlg-other" aria-labelledby="dlg-t"><form method="dialog" class="dlg"><h2 id="dlg-t">Other software</h2><p class="note" id="dlg-sub"></p><div id="other-list"></div><div class="nav"><span></span><button value="cancel">Close</button></div></form></dialog>
-<script src="dj_compat_data.js?v=2026-12-14c"></script>
-<script src="prompt_bundle.js?v=2026-12-14c"></script>
-<script src="prompt_generator.js?v=2026-12-14c"></script>
-<script src="selector_other.js?v=2026-12-14c"></script>
-<script src="test_tool.js?v=2026-12-14c"></script>
+<dialog id="dlg-undo" aria-labelledby="undo-t"><div class="dlg">
+<h2 id="undo-t">Undo a run</h2><p class="note" id="undo-step">Step 1 of 4</p>
+<section data-u="1"><p><strong>Prove your combo.</strong> Paste the top of the prompt you used, down to and including the "- Compatibility status" line. You can paste your RUN LOG under it. It is read in this browser only and never sent anywhere.</p>
+<textarea id="undo-in" aria-label="Your original prompt and RUN LOG"></textarea><div class="chips" id="undo-chips"></div><p class="err" id="undo-err" role="alert"></p></section>
+<section data-u="2" hidden><p><strong>Choose how.</strong></p>
+<div class="field"><label>Pads the run removed as duplicates</label><div class="opts" id="undo-dups"><button class="opt" aria-pressed="true" data-v="ask">Ask me each batch</button><button class="opt" aria-pressed="false" data-v="all">Bring them all back</button><button class="opt" aria-pressed="false" data-v="none">Keep them removed</button></div><p class="note">This site's prompts never remove pads, so there are usually none.</p></div>
+<div class="field"><label>How the steps run</label><div class="opts" id="undo-mode"><button class="opt" aria-pressed="true" data-v="steps">Step by step (I do each step)</button><button class="opt" aria-pressed="false" data-v="mix">A mix, with check-ins</button><button class="opt" aria-pressed="false" data-v="local">A local AI app reads my files (asks before any change)</button></div></div></section>
+<section data-u="3" hidden><div class="warn"><p><strong>Before you start: the undo needs the named backup your original prompt made (a Desktop folder with "_preRun_" in its name) and your RUN LOG. It only touches tracks in a folder ending in "_Test" that the RUN LOG lists. It makes a fresh "_preUndo_" backup first, so the undo can be undone too. Without a RUN LOG an exact undo is not possible.</strong></p></div>
+<label><input type="checkbox" id="undo-ok"> I have the _preRun_ backup folder, and I'm only undoing a _Test folder</label></section>
+<section data-u="4" hidden><p><strong>Your undo prompt.</strong> Paste it into a new chat.</p><textarea id="undo-out" readonly aria-label="Undo prompt"></textarea><p><button class="go" id="undo-copy">Copy</button> <span class="note" id="undo-msg" role="status"></span></p></section>
+<div class="nav"><button id="undo-back">Back</button><span><button id="undo-close">Close</button> <button class="go" id="undo-next">Next</button></span></div>
+</div></dialog>
+<script src="dj_compat_data.js?v=2026-12-14d"></script>
+<script src="prompt_bundle.js?v=2026-12-14d"></script>
+<script src="prompt_generator.js?v=2026-12-14d"></script>
+<script src="selector_other.js?v=2026-12-14d"></script>
+<script src="test_tool.js?v=2026-12-14d"></script>
+<script src="undo_generator.js?v=2026-12-14d"></script>
 <script>
 {
 const D = DJ_DATA, S = SelOther, $ = id => document.getElementById(id);
@@ -168,6 +182,35 @@ $("next").addEventListener("click", () => {
   $("out").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
 });
 draw();
+}
+
+// Undo a run (pop-up). Reads the pasted prompt top in the browser only.
+{
+  const $ = id => document.getElementById(id), d = $("dlg-undo"), U = window.UndoGen;
+  const esc2 = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  let step = 1, parsed = null;
+  const pick = id => (d.querySelector("#" + id + " [aria-pressed=true]") || {}).dataset.v;
+  ["undo-dups", "undo-mode"].forEach(id => $(id).onclick = e => { const b = e.target.closest(".opt"); if (!b) return; $(id).querySelectorAll(".opt").forEach(o => o.setAttribute("aria-pressed", o === b)); });
+  const check = () => {
+    parsed = U.parse($("undo-in").value);
+    $("undo-chips").innerHTML = [parsed.software, parsed.hardware, parsed.system, parsed.version && "v" + parsed.version, parsed.backup, parsed.log.length ? parsed.log.length + " log lines" : ""].filter(Boolean).map(x => "<span>" + esc2(x) + "</span>").join("");
+    $("undo-err").textContent = $("undo-in").value.trim() ? parsed.problems.join(" ") + (parsed.legacy ? " Older prompt (no combo code): it will be matched from the setup lines." : "") : "";
+    return parsed.ok;
+  };
+  const show = () => {
+    d.querySelectorAll("section[data-u]").forEach(s => s.hidden = +s.dataset.u !== step);
+    $("undo-step").textContent = "Step " + step + " of 4";
+    $("undo-back").disabled = step === 1;
+    $("undo-next").hidden = step === 4;
+    $("undo-next").disabled = step === 1 ? !check() : step === 3 ? !$("undo-ok").checked : false;
+    if (step === 4) $("undo-out").value = U.build(parsed, { dups: pick("undo-dups"), mode: pick("undo-mode") });
+  };
+  $("undo-in").oninput = show; $("undo-ok").onchange = show;
+  $("undo-next").onclick = () => { if (step < 4) { step++; show(); } };
+  $("undo-back").onclick = () => { if (step > 1) { step--; show(); } };
+  $("undo-close").onclick = () => d.close();
+  $("undo-open").onclick = () => { step = 1; $("undo-ok").checked = false; $("undo-msg").textContent = ""; show(); d.showModal(); };
+  $("undo-copy").onclick = () => { const t = $("undo-out"); (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(t.value) : Promise.reject()).then(() => $("undo-msg").textContent = "Copied.", () => { t.select(); document.execCommand("copy"); $("undo-msg").textContent = "Copied."; }); };
 }
 </script>
 </body>

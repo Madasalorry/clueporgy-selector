@@ -8,7 +8,7 @@
   const HEADER_IMAGE = "https://madasalorry.github.io/clueporgy-selector/header.webp";
 
   // Shown at the top and bottom of every prompt, so a screenshot shows which one was used. Change it with every wording change, here and in the ?v= of each page's script tags (test_prompts.js checks).
-  const VERSION = "2026-12-14c";
+  const VERSION = "2026-12-14d";
 
   const AI_SITE = { ChatGPT: "chatgpt.com", Claude: "claude.ai", Grok: "grok.com", Gemini: "gemini.google.com" };
 
@@ -157,6 +157,44 @@ print @i == 3 && 3 == grep(/$x$/, @i) ? "READY: 3 tracks\n" : @i ? "STOP: this f
 END`.replace(/\n\n/g, "\n") };
   }
 
+
+  // Named pre-run backup + RUN LOG (desktop only: macOS and Windows). Mobile and standalone prompts are unchanged for now.
+  const DESKTOP = os => os === "macOS" || os === "Windows";
+  const comboCode = sel => [slug(sel.software), slug(sel.hardware), slug(sel.system)].join("/") + " @" + VERSION;
+  // Library folder copied into the backup, where the guide names one. Others rely on the app's own backup steps.
+  const LIBDIR = { "djay": { macOS: "$HOME/Music/djay", Windows: "$HOME\\Music\\djay" }, "Serato DJ": { macOS: "$HOME/Music/_Serato_", Windows: "$HOME\\Music\\_Serato_" } };
+  const APP_BACKUP = {
+    "djay": "Quit djay before running it, so the library copy is complete. djay also keeps its own daily backups (see the guide).",
+    "Serato DJ": "Quit Serato before running it. Serato keeps cues inside the track files, so the copy of the test folder is the backup that matters.",
+    "Rekordbox": "Also, in rekordbox: pause Cloud Library Sync, then File > Library > Backup Library and save the .zip into the backup folder, then File > Library > [Export Collection in xml format] into the same folder. Do this BEFORE any [Sort Hot Cues by Time]: that command cannot be undone.",
+    "Ableton Live": "Also copy the Live Set's project folder (the .als file and its folder) into the backup folder with Finder or File Explorer, with the Set closed."
+  };
+  function backupCommand(sel, testName) {
+    const app = slug(sel.software).split("-")[0], lib = (LIBDIR[sel.software] || {})[sel.system] || "";
+    if (sel.system === "Windows") return { app: "PowerShell", lang: "powershell", run:
+      `$T = "$HOME\\Desktop\\${testName}"; $X = "${lib}"; $N = "${app}_preRun_" + (Split-Path $T -Leaf) + "_" + (Get-Date -Format yyyyMMdd-HHmm); $B = "$HOME\\Desktop\\$N"; if (Test-Path $B) { "STOP: $B already exists" } elseif (-not (Test-Path $T)) { "STOP: test folder not found: $T" } else { New-Item -ItemType Directory $B | Out-Null; Copy-Item -Recurse $T $B; if ($X -and (Test-Path $X)) { Copy-Item -Recurse $X "$B\\library" }; "BACKUP: $N"; "FILES: " + (Get-ChildItem -Recurse -File $B).Count; "SIZE_MB: " + [math]::Round(((Get-ChildItem -Recurse -File $B | Measure-Object Length -Sum).Sum / 1MB), 1); "FREE_GB: " + [math]::Round((Get-PSDrive ($HOME.Substring(0,1))).Free / 1GB, 1) }` };
+    return { app: "Terminal", lang: "sh", run:
+      `T="$HOME/Desktop/${testName}"; X="${lib}"; N="${app}_preRun_$(basename "$T")_$(date +%Y%m%d-%H%M)"; B="$HOME/Desktop/$N"; if [ -e "$B" ]; then echo "STOP: $B already exists"; elif [ ! -d "$T" ]; then echo "STOP: test folder not found: $T"; else mkdir "$B" && cp -Rp "$T" "$B/" && { [ -z "$X" ] || [ ! -d "$X" ] || cp -Rp "$X" "$B/library"; } && echo "BACKUP: $N" && echo "FILES: $(find "$B" -type f | wc -l | tr -d ' ')" && echo "SIZE: $(du -sh "$B" | cut -f1)" && echo "FREE: $(df -h "$HOME" | tail -1 | awk '{print $4}')"; fi` };
+  }
+  function backupStages(sel, testName, local) {
+    const c = backupCommand(sel, testName), extra = APP_BACKUP[sel.software];
+    return ["", "## Stage 0b: Named backup (BLOCKING before any write, reorder or test cue)",
+      "Run this right after SAFETY CHECK: PASS, before Stage 1.",
+      "1. Tell me to " + (local ? "let you run, or run myself, " : "run ") + "this command in " + c.app + ". Show it in one code block, copied character for character. It only copies: it makes a new folder on the Desktop named <app>_preRun_<test folder>_<date-time>, copies the test folder" + ((LIBDIR[sel.software] || {})[sel.system] ? " and the " + sel.software + " library folder" : "") + " into it, and prints the result. It stops if that folder already exists.",
+      "", "```" + c.lang, c.run, "```", "",
+      "2. If my test folder is not " + testName + " on the Desktop, tell me to change only the folder path at the very start of the command (T=...), nothing else.",
+      extra ? "3. " + extra : "3. If the guide gives a library backup step, ask me to do it as well and save it into the backup folder. If it gives none, say the library backup is Unknown for this app.",
+      "4. Continue only after I paste output with a \"BACKUP: <name>\" line and FILES above 0. Then reply \"BACKUP: <name> OK\". If it printed STOP, or FREE is under 2 GB, stop and tell me why.",
+      "5. Use that exact backup name for the rest of this chat. No write, reorder or test cue before \"BACKUP: <name> OK\".",
+      "",
+      "## Run log (every stage that changes anything)",
+      "1. Keep a RUN LOG. Header lines: Combo code: " + comboCode(sel) + " | Backup: <name> | Test folder: <name> | Started: <date and time I give you>.",
+      "2. Add one line per change, only from output I pasted or steps I confirmed. Never invent or predict a line: track title | file | what changed (pad before -> after, or cue added or deleted at mm:ss.sss) | batch | time.",
+      "3. Show the RUN LOG so far in one code block after each authorised batch, and after Stage 4 (the test cue and its clean-up are logged too).",
+      "4. At the end, show the final RUN LOG and tell me to save it as <backup name>_RUNLOG.txt inside the backup folder.",
+      ""];
+  }
+
   function build(sel, bundle) {
     bundle = bundle || root.PROMPT_BUNDLE || { guides: {}, hardware: {} };
     const guide = bundle.guides[[slug(sel.software), slug(sel.hardware), slug(sel.system)].join("/")];
@@ -164,11 +202,11 @@ END`.replace(/\n\n/g, "\n") };
     const L = [];
     const phrase = sel.phrase || PHRASES[Math.floor(Math.random() * PHRASES.length)];
     const img = sel.headerImage || bundle.headerImage || HEADER_IMAGE;
-    const ai = sel.ai, local = sel.mode === "Local", own = folderCommand(sel.software, sel.system);
+    const ai = sel.ai, local = sel.mode === "Local", own = folderCommand(sel.software, sel.system), desk = DESKTOP(sel.system);
     // iPad, iPhone, Android and standalone units have no terminal: the folder is made on a computer (Mac by default, PC on request).
     const cmd = own || folderCommand(sel.software, "macOS"), pc = own ? null : folderCommand(sel.software, "Windows");
     L.push("Finally! MadasalorrAi,", "",
-      "Prompt version: " + VERSION, "",
+      "Prompt version: " + VERSION, ...(desk ? ["Combo code: " + comboCode(sel)] : []), "",
       "SETUP (30s read)",
       "⚠️ BEFORE PASTING PROMPT:",
       "Make sure you have a folder setup with a name ending in \"_Test\". (Safety check - the prompt fails unless",
@@ -186,7 +224,7 @@ END`.replace(/\n\n/g, "\n") };
       : "This runs in a browser chat, so you cannot see folders on the user's computer. Only use the guide in this prompt and what the user pastes into this chat. Never ask the user to upload anything. ") + "Never invent menu names, limits, file paths or button names. Your first reply is fixed: it is the START HERE section below, not the safety check. After that, follow the stages in order. Do not move to the next stage until the user has replied to the current one.",
       "", "## Summary (read first)",
       "What this does: checks how " + sel.software + " stores cues and loops for my " + sel.hardware + " on " + sel.system + ", using 3 copied test tracks, then (only if I choose) helps me order the pads and tests one cue.",
-      "Run order: START HERE (make the test folder) > Stage 0 safety check > Stage 1 intro > Stage 2 confirm > Stage 3 check > Stage 4 test cue.",
+      "Run order: START HERE (make the test folder) > Stage 0 safety check > " + (desk ? "Stage 0b named backup > " : "") + "Stage 1 intro > Stage 2 confirm > Stage 3 check > Stage 4 test cue.",
       "Safety: test copies only, in a folder ending \"_Test\". Audio files are never written. Nothing is removed, renamed or moved without my yes. Backup before any write. You never take control of my computer or the app.",
       "", "## How to use this prompt (any AI, including small local models)",
       "- Do the stages in order. Never skip a GATE: a stage that says \"only after\" is a gate. At a gate, stop, show me the output and wait for my reply.",
@@ -204,7 +242,7 @@ END`.replace(/\n\n/g, "\n") };
     if (sel.src && /^http/.test(sel.src)) L.push("- Compatibility source: " + sel.src);
     L.push("", "## Rules",
       "1. Ask me one question at a time and wait for my answer.",
-      "2. Before any step that could overwrite cues or loops, tell me to back up my library first and wait for me to confirm.",
+      (desk ? "2. Before any step that could change cues or loops, the named backup from Stage 0b must exist (BACKUP: <name> OK). Log every change in the RUN LOG." : "2. Before any step that could overwrite cues or loops, tell me to back up my library first and wait for me to confirm."),
       "3. If the guide says Unknown, or does not cover something, say so plainly and ask me to check in the app. Do not guess or borrow steps from another app or operating system.",
       "4. If the status is Partial, explain the limitation from the compatibility note before we start.");
     // What the command does, in one sentence, for the AI and for the page.
@@ -240,11 +278,12 @@ END`.replace(/\n\n/g, "\n") };
       "   - The target folder's own name ENDS in \"_Test\" exactly (capital T), with nothing after it: \"House_Test\" passes, \"House_Test_old\" and \"Old_Testing\" fail. A parent folder or a track name does not count.",
       "   - The folder contains ONLY 3 files, all of them audio tracks. No other files and no subfolders. Ignore only system clutter (.DS_Store, Thumbs.db, desktop.ini, names starting \"._\"). A result that ends in \"STOP\" fails.",
       "3. Count only " + (local ? "a listing you ran yourself or " : "") + "the pasted output of the command. A typed description or my word is not enough. If I choose to send a screenshot or zip instead, you may use it, but never ask for one" + (pc ? ", except in START HERE step 9" : "") + ".",
-      "4. If it passes, reply \"SAFETY CHECK: PASS\" with the folder name and the 3 track names, then go to Stage 1.",
+      "4. If it passes, reply \"SAFETY CHECK: PASS\" with the folder name and the 3 track names, then go to " + (desk ? "Stage 0b." : "Stage 1."),
       "5. If it fails, reply \"SAFETY CHECK: FAIL\" with the reason and how to fix it, and STOP. Do not run any later stage, even if I insist. If the folder holds other files, ask me to move them out myself or rename that folder, then run the command again. Only a new result that passes can restart the check.",
       "6. If the folder or files change later in this chat, run this check again.");
+    if (desk) L.push(...backupStages(sel, cmd.name, local));
     L.push("",
-      "## Stage 1: Intro (only after SAFETY CHECK: PASS)",
+      "## Stage 1: Intro (only after SAFETY CHECK: PASS" + (desk ? " and BACKUP: <name> OK" : "") + ")",
       img ? "1. Put these two lines in your reply before the intro, copied exactly, even if you think the picture will not show:\n![DJ Setup Check](" + img + ")\n[Header image](" + img + ")" : "1. Start with the intro below.",
       "2. Show this intro: \"DJ Setup Check. This checks that the guide loads, follows its steps, and works with your test folder. " + (canReorder(guide) ? "I change nothing on your computer unless you choose reorder and authorise a write, and writes go to copies only." : "I change nothing on your computer.") + " At the end you add one test cue to a test track yourself, then remove it.\"",
       "3. Ask the user to type exactly: " + phrase,
@@ -362,6 +401,8 @@ END`.replace(/\n\n/g, "\n") };
       "- A cue I added is gone after reloading, or a sync service changed it back: STOP, report it as CUE TEST: FAIL and do not try a workaround.",
       "- The guide does not cover what I see: say so, mark it Unknown and ask me to describe the screen. Do not use steps from another app or system.",
       "- Anything would write outside the \"_Test\" folder: STOP.");
+    if (desk) L.push("", "## Undo (tell me this at the end)",
+      "Say: \"To undo this run later, open the selector, click Undo a run, and paste the top of this prompt (down to the Compatibility status line) plus your RUN LOG. The undo only touches tracks in the _Test folder that the RUN LOG lists.\"");
     L.push("", "## Now send your first reply",
       "Send the START HERE reply now: show the one command for " + cmd.app + ", copied character for character, and ask me to paste back what it prints. Do not ask for track paths or any upload.",
       "(Prompt version: " + VERSION + ")");
@@ -466,7 +507,7 @@ END`.replace(/\n\n/g, "\n") };
     yes.onclick = async () => { if (yes.disabled) return; yes.disabled = true; await runCover(); box.close(); go(); };
   }
 
-  const api = { build, mount, folderCommand, PHRASES, VERSION };
+  const api = { build, mount, folderCommand, backupCommand, comboCode, LIBDIR, PHRASES, VERSION };
   root.PromptGen = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
