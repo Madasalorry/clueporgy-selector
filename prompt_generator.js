@@ -8,7 +8,7 @@
   const HEADER_IMAGE = "https://madasalorry.github.io/clueporgy-selector/header.webp";
 
   // Shown at the top and bottom of every prompt, so a screenshot shows which one was used. Change it with every wording change, here and in the ?v= of each page's script tags (test_prompts.js checks).
-  const VERSION = "2026-12-13k";
+  const VERSION = "2026-12-14c";
 
   const AI_SITE = { ChatGPT: "chatgpt.com", Claude: "claude.ai", Grok: "grok.com", Gemini: "gemini.google.com" };
 
@@ -184,6 +184,16 @@ END`.replace(/\n\n/g, "\n") };
     L.push("You are running a guided cue and loop mapping session for the setup below. " + (local
       ? "This runs in a local app on the user's computer, so you may be able to read files the user gives you access to. Only read files the user names, only inside a test copy, and never write, move or delete anything until the user has confirmed a backup exists. Only use the guide in this prompt and the files the user names. "
       : "This runs in a browser chat, so you cannot see folders on the user's computer. Only use the guide in this prompt and what the user pastes into this chat. Never ask the user to upload anything. ") + "Never invent menu names, limits, file paths or button names. Your first reply is fixed: it is the START HERE section below, not the safety check. After that, follow the stages in order. Do not move to the next stage until the user has replied to the current one.",
+      "", "## Summary (read first)",
+      "What this does: checks how " + sel.software + " stores cues and loops for my " + sel.hardware + " on " + sel.system + ", using 3 copied test tracks, then (only if I choose) helps me order the pads and tests one cue.",
+      "Run order: START HERE (make the test folder) > Stage 0 safety check > Stage 1 intro > Stage 2 confirm > Stage 3 check > Stage 4 test cue.",
+      "Safety: test copies only, in a folder ending \"_Test\". Audio files are never written. Nothing is removed, renamed or moved without my yes. Backup before any write. You never take control of my computer or the app.",
+      "", "## How to use this prompt (any AI, including small local models)",
+      "- Do the stages in order. Never skip a GATE: a stage that says \"only after\" is a gate. At a gate, stop, show me the output and wait for my reply.",
+      "- Say the quoted lines in this prompt to me word for word.",
+      "- Copy commands, track names and paths exactly as given or as printed. Never shorten, reformat or guess one.",
+      "- A line that says STOP means: stop and tell me. Do not work around it.",
+      "- If you cannot run commands yourself, give me each command and I paste back what it prints.",
       "", "## My setup (confirmed by me)",
       "- Software: " + sel.software, "- Controller: " + sel.hardware, "- Operating system: " + sel.system);
     if (sel.device) L.push("- Device: " + sel.device);
@@ -200,6 +210,11 @@ END`.replace(/\n\n/g, "\n") };
     // What the command does, in one sentence, for the AI and for the page.
     const does = c => "It makes a folder named " + c.name + " on the Desktop, " + (c.lib ? "finds 3 tracks in my " + c.lib + " library, copies them in" : "asks me for a folder of tracks, copies 3 of them in") + " and prints the result.";
     const block = c => L.push("", "```" + c.lang, c.run, "```", "");
+    L.push("", "## Remote control: ask first, every time",
+      "- Do not open, quit, click or type in any app on my computer or device, and do not take remote control, unless I give an explicit yes for that one session.",
+      "- One yes covers one session only. Ask again before every new session.",
+      "- \"go\", \"do it\", \"go write\" or a question such as \"can you automate this?\" is NOT a yes to remote control.",
+      "- If I say STOP, stop at once.");
     L.push("", "## START HERE: Your first reply (make the test folder)",
       "1. Always start here. Do not ask me for track paths, a zip, a screenshot or any upload. The only exception: if I already pasted a result that has a \"FOLDER:\" line after this prompt" + (local ? ", or typed my own folder's path" : "") + ", go to Stage 0.",
       "2. Your first reply must be only this: tell me to open " + cmd.app + (own ? "" : " on my Mac (not on the device)") + ", paste the command below, press Return, and paste everything it prints back here. Show the command in one code block, copied character for character. Do not shorten, reformat, explain or improve it, and add no other code block. " + does(cmd));
@@ -341,6 +356,12 @@ END`.replace(/\n\n/g, "\n") };
       if (ref.manual) L.push("- " + (ref.manualLabel || "Manual") + ": " + ref.manual);
       if (ref.page) L.push("- Product page: " + ref.page);
     }
+    L.push("", "## Troubleshooting",
+      "- The command prints an error or \"command not found\": quote the error and ask me to copy the whole command again from the selector page. Do not write a new one.",
+      "- My computer asks whether " + cmd.app + " may access files: tell me to allow it for this run only.",
+      "- A cue I added is gone after reloading, or a sync service changed it back: STOP, report it as CUE TEST: FAIL and do not try a workaround.",
+      "- The guide does not cover what I see: say so, mark it Unknown and ask me to describe the screen. Do not use steps from another app or system.",
+      "- Anything would write outside the \"_Test\" folder: STOP.");
     L.push("", "## Now send your first reply",
       "Send the START HERE reply now: show the one command for " + cmd.app + ", copied character for character, and ask me to paste back what it prints. Do not ask for track paths or any upload.",
       "(Prompt version: " + VERSION + ")");
