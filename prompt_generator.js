@@ -383,14 +383,42 @@ END`.replace(/\n\n/g, "\n") };
     const sel = Object.assign({}, r, { status: info && info.status, note: info && info.note, src: info && info.src });
     const ref = ((root.PROMPT_BUNDLE || {}).hardware || {})[sel.hardware] || {};
     const name = ref.name || sel.hardware;
-    const box = document.createElement("div");
-    box.className = "step";
-    box.innerHTML = `<h2>Confirm your hardware</h2>${ref.img ? `<img alt="${esc(name)}" src="${esc(ref.img)}" style="max-width:260px;max-height:180px;background:#fff;border-radius:8px;padding:6px" onerror="this.style.display='none'">` : ""}<p>Is this your controller: <strong>${esc(name)}</strong>?${ref.page ? ` <a href="${esc(ref.page)}" target="_blank" rel="noopener">product page</a>` : ""}</p><div style="margin:10px 0"><label style="display:block"><input type="checkbox" id="pg-c2"> <strong style="color:#e53935">*</strong> Madasalorry and Ai; What could go wrong ¯\\_(ツ)_/¯ Drop it.</label></div><div class="nav"><button id="pg-no">No, start over</button><button class="go" id="pg-yes" disabled>Yes, generate prompt</button></div><div id="pg-out"></div>`;
-    app.appendChild(box);
-    box.querySelector("#pg-no").onclick = () => { const b = document.getElementById("restart"); if (b) b.click(); };
+    // Confirmation is a pop-up (native dialog): hardware image, title and the required tickbox.
+    const box = document.createElement("dialog");
+    box.setAttribute("aria-labelledby", "pg-t");
+    box.style.cssText = "border:0;border-radius:14px;padding:0;max-width:600px;width:calc(100% - 32px);background:#fff;color:#111";
+    box.innerHTML = `<div style="position:relative"><form method="dialog" style="padding:22px;text-align:center;margin:0"><h2 id="pg-t" style="margin:0 0 12px;font-size:22px">Confirm your hardware</h2>${ref.img ? `<img alt="${esc(name)}" src="${esc(ref.img)}" style="display:block;margin:0 auto 12px;max-width:260px;max-height:180px;background:#fff;border-radius:8px;padding:6px" onerror="this.style.display='none'">` : ""}<p style="margin:0 0 12px">Is this your hardware:<br><strong>${esc(name)}</strong>?${ref.page ? ` <a href="${esc(ref.page)}" target="_blank" rel="noopener">product page</a>` : ""}</p><label style="display:block;text-align:left;margin:0 0 18px"><input type="checkbox" id="pg-c2"> <strong style="color:#e53935">*</strong> MadasalorrAI!<br>What could go wrong?<br>¯\\_(ツ)_/¯</label><div style="display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap"><button type="button" id="pg-no" style="white-space:nowrap">No, start over</button><button type="button" class="go" id="pg-yes" disabled style="white-space:nowrap">Drop it!</button></div></form><div id="pg-cover" style="display:none;position:absolute;inset:0;background:#fff;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:20px;box-sizing:border-box"><img src="drop.jpg" alt="" style="display:block;width:100%;max-width:500px;height:auto;border-radius:8px"><div id="pg-bar" aria-hidden="true" style="display:flex;align-items:center;gap:2px;width:100%;max-width:500px;height:40px"></div></div></div>`;
+    document.body.appendChild(box);
+    box.addEventListener("close", () => box.remove());
+    box.showModal();
+    box.querySelector("#pg-no").onclick = () => { box.close(); const b = document.getElementById("restart"); if (b) b.click(); };
     const gate = () => { box.querySelector("#pg-yes").disabled = !box.querySelector("#pg-c2").checked; };
     box.querySelector("#pg-c2").onchange = gate;
-    const yes = box.querySelector("#pg-yes"), out = box.querySelector("#pg-out");
+    const yes = box.querySelector("#pg-yes"), out = app, cover = box.querySelector("#pg-cover"), bar = box.querySelector("#pg-bar");
+    // Fake progress bar: random barcode strips, filled in uneven random steps, at least 3 seconds.
+    const N = 56, strips = [];
+    for (let i = 0; i < N; i++) {
+      const s = document.createElement("span");
+      s.style.cssText = `flex:${1 + Math.floor(Math.random() * 4)} 1 0;align-self:center;height:${55 + Math.floor(Math.random() * 45)}%;background:#dde1e6;border-radius:1px`;
+      bar.appendChild(s); strips.push(s);
+    }
+    const fillTo = p => strips.forEach((s, i) => { s.style.background = (i + 1) / N * 100 <= p + 0.5 ? "#2a74f5" : "#dde1e6"; });
+    const runCover = () => new Promise(resolve => {
+      cover.style.display = "flex";
+      const start = Date.now();
+      let p = 0;
+      const tick = () => {
+        const elapsed = Date.now() - start;
+        const step = Math.random() < 0.25 ? 0 : Math.random() * 16; // random jumps, sometimes a pause
+        p = Math.min(elapsed < 2800 ? 96 : 100, p + step);
+        fillTo(p);
+        if (p >= 100 && elapsed >= 3000) return resolve();
+        setTimeout(tick, 80 + Math.random() * 220);
+      };
+      tick();
+    });
+    // The pop-up cannot be closed with Esc while the progress bar runs.
+    box.addEventListener("cancel", ev => { if (cover.style.display === "flex") ev.preventDefault(); });
     let shown = false;
     // Replaces the prompt with a refresh button if the site has a newer version.
     const stale = async () => {
@@ -406,11 +434,8 @@ END`.replace(/\n\n/g, "\n") };
       else if (shown && !document.hidden) stale();
     };
     document.addEventListener("visibilitychange", again);
-    yes.onclick = async () => {
-      if (yes.disabled) return;
-      yes.disabled = true; yes.textContent = "Checking version…";
+    const go = async () => {
       const old = await stale();
-      yes.textContent = "Yes, generate prompt"; gate();
       if (old) return;
       shown = true;
       const text = build(sel);
@@ -438,6 +463,7 @@ END`.replace(/\n\n/g, "\n") };
         a.click();
       };
     };
+    yes.onclick = async () => { if (yes.disabled) return; yes.disabled = true; await runCover(); box.close(); go(); };
   }
 
   const api = { build, mount, folderCommand, PHRASES, VERSION };
