@@ -419,6 +419,46 @@ END`.replace(/\n\n/g, "\n") };
     } catch (e) { return ""; }
   }
 
+  // Placeholder for the prompt box: shown until the confirmation and the progress bar are finished. Not copyable.
+  const LOREM = ["Lorem ipsum dolor sit amet, consectetur adipiscing elit.", "Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.", "Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris.", "Duis aute irure dolor in reprehenderit in voluptate velit esse cillum.", "Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia."];
+  const EMOJI = ["🎧", "🎛️", "🎶", "🕺", "🔥", "🌀", "🍕", "🦄", "🎹", "🥁", "🪩", "🧃"];
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  const placeholder = () => Array.from({ length: 12 }, () => pick(LOREM) + " " + pick(EMOJI) + pick(EMOJI)).join("\n");
+  // Progress overlay: the hardware-free image and a random barcode-style bar cover the host (host must be position:relative). Resolves after at least 3 s.
+  function progressCover(host) {
+    let c = host.querySelector(":scope > .pg-cover");
+    if (!c) {
+      c = document.createElement("div");
+      c.className = "pg-cover";
+      c.style.cssText = "display:none;position:absolute;inset:0;background:#fff;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:20px;box-sizing:border-box;z-index:5;border-radius:inherit";
+      c.innerHTML = '<img src="drop.jpg" alt="" style="display:block;width:100%;max-width:500px;height:auto;border-radius:8px"><div class="pg-bar" aria-hidden="true" style="display:flex;align-items:center;gap:2px;width:100%;max-width:500px;height:40px"></div>';
+      host.appendChild(c);
+    }
+    const bar = c.querySelector(".pg-bar");
+    bar.innerHTML = "";
+    const N = 56, strips = [];
+    for (let i = 0; i < N; i++) {
+      const s = document.createElement("span");
+      s.style.cssText = `flex:${1 + Math.floor(Math.random() * 4)} 1 0;align-self:center;height:${55 + Math.floor(Math.random() * 45)}%;background:#dde1e6;border-radius:1px`;
+      bar.appendChild(s); strips.push(s);
+    }
+    const fillTo = p => strips.forEach((s, i) => { s.style.background = (i + 1) / N * 100 <= p + 0.5 ? "#2a74f5" : "#dde1e6"; });
+    c.style.display = "flex";
+    return new Promise(resolve => {
+      const start = Date.now();
+      let p = 0;
+      const tick = () => {
+        const elapsed = Date.now() - start;
+        const step = Math.random() < 0.25 ? 0 : Math.random() * 16; // random jumps, sometimes a pause
+        p = Math.min(elapsed < 2800 ? 96 : 100, p + step);
+        fillTo(p);
+        if (p >= 100 && elapsed >= 3000) { c.style.display = "none"; return resolve(); }
+        setTimeout(tick, 80 + Math.random() * 220);
+      };
+      tick();
+    });
+  }
+
   function mount(app, r, info) {
     if (!info || (info.status !== "Y" && info.status !== "P")) { const n = document.createElement("div"); n.className = "step"; n.innerHTML = '<h2>No prompt for this combination</h2><p class="note">This combination is not confirmed in the researched data, so no prompt is generated.</p>'; app.appendChild(n); return; }
     const sel = Object.assign({}, r, { status: info && info.status, note: info && info.note, src: info && info.src });
@@ -428,38 +468,18 @@ END`.replace(/\n\n/g, "\n") };
     const box = document.createElement("dialog");
     box.setAttribute("aria-labelledby", "pg-t");
     box.style.cssText = "border:0;border-radius:14px;padding:0;max-width:600px;width:calc(100% - 32px);background:#fff;color:#111";
-    box.innerHTML = `<div style="position:relative"><form method="dialog" style="padding:22px;text-align:center;margin:0"><h2 id="pg-t" style="margin:0 0 12px;font-size:22px">Confirm your hardware</h2>${ref.img ? `<img alt="${esc(name)}" src="${esc(ref.img)}" style="display:block;margin:0 auto 12px;max-width:260px;max-height:180px;background:#fff;border-radius:8px;padding:6px" onerror="this.style.display='none'">` : ""}<p style="margin:0 0 12px">Is this your hardware:<br><strong>${esc(name)}</strong>?${ref.page ? ` <a href="${esc(ref.page)}" target="_blank" rel="noopener">product page</a>` : ""}</p><label style="display:block;text-align:left;margin:0 0 18px"><input type="checkbox" id="pg-c2"> <strong style="color:#e53935">*</strong> MadasalorrAI!<br>What could go wrong?<br>¯\\_(ツ)_/¯</label><div style="display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap"><button type="button" id="pg-no" style="white-space:nowrap">No, start over</button><button type="button" class="go" id="pg-yes" disabled style="white-space:nowrap">Drop it!</button></div></form><div id="pg-cover" style="display:none;position:absolute;inset:0;background:#fff;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:20px;box-sizing:border-box"><img src="drop.jpg" alt="" style="display:block;width:100%;max-width:500px;height:auto;border-radius:8px"><div id="pg-bar" aria-hidden="true" style="display:flex;align-items:center;gap:2px;width:100%;max-width:500px;height:40px"></div></div></div>`;
+    box.innerHTML = `<div style="position:relative"><form method="dialog" style="padding:22px;text-align:center;margin:0"><h2 id="pg-t" style="margin:0 0 12px;font-size:22px">Confirm your hardware</h2>${ref.img ? `<img alt="${esc(name)}" src="${esc(ref.img)}" style="display:block;margin:0 auto 12px;max-width:260px;max-height:180px;background:#fff;border-radius:8px;padding:6px" onerror="this.style.display='none'">` : ""}<p style="margin:0 0 12px">Is this your hardware:<br><strong>${esc(name)}</strong>?${ref.page ? ` <a href="${esc(ref.page)}" target="_blank" rel="noopener">product page</a>` : ""}</p><label style="display:block;text-align:left;margin:0 0 18px"><input type="checkbox" id="pg-c2"> <strong style="color:#e53935">*</strong> MadasalorrAI!<br>What could go wrong?<br>¯\\_(ツ)_/¯</label><div style="display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap"><button type="button" id="pg-no" style="white-space:nowrap">No, start over</button><button type="button" class="go" id="pg-yes" disabled style="white-space:nowrap">Drop it!</button></div></form></div>`;
+    app.innerHTML = `<div class="pg-placeholder" aria-hidden="true" style="user-select:none;white-space:pre-wrap;font:13px/1.5 ui-monospace,Menlo,monospace;padding:12px;border:1px dashed #888;border-radius:8px;min-height:200px;color:#666">${esc(placeholder())}</div><p class="note">Your prompt appears here after you confirm and the progress bar finishes.</p>`;
     document.body.appendChild(box);
     box.addEventListener("close", () => box.remove());
     box.showModal();
     box.querySelector("#pg-no").onclick = () => { box.close(); const b = document.getElementById("restart"); if (b) b.click(); };
     const gate = () => { box.querySelector("#pg-yes").disabled = !box.querySelector("#pg-c2").checked; };
     box.querySelector("#pg-c2").onchange = gate;
-    const yes = box.querySelector("#pg-yes"), out = app, cover = box.querySelector("#pg-cover"), bar = box.querySelector("#pg-bar");
-    // Fake progress bar: random barcode strips, filled in uneven random steps, at least 3 seconds.
-    const N = 56, strips = [];
-    for (let i = 0; i < N; i++) {
-      const s = document.createElement("span");
-      s.style.cssText = `flex:${1 + Math.floor(Math.random() * 4)} 1 0;align-self:center;height:${55 + Math.floor(Math.random() * 45)}%;background:#dde1e6;border-radius:1px`;
-      bar.appendChild(s); strips.push(s);
-    }
-    const fillTo = p => strips.forEach((s, i) => { s.style.background = (i + 1) / N * 100 <= p + 0.5 ? "#2a74f5" : "#dde1e6"; });
-    const runCover = () => new Promise(resolve => {
-      cover.style.display = "flex";
-      const start = Date.now();
-      let p = 0;
-      const tick = () => {
-        const elapsed = Date.now() - start;
-        const step = Math.random() < 0.25 ? 0 : Math.random() * 16; // random jumps, sometimes a pause
-        p = Math.min(elapsed < 2800 ? 96 : 100, p + step);
-        fillTo(p);
-        if (p >= 100 && elapsed >= 3000) return resolve();
-        setTimeout(tick, 80 + Math.random() * 220);
-      };
-      tick();
-    });
+    const yes = box.querySelector("#pg-yes"), out = app;
+    let busy = false;
     // The pop-up cannot be closed with Esc while the progress bar runs.
-    box.addEventListener("cancel", ev => { if (cover.style.display === "flex") ev.preventDefault(); });
+    box.addEventListener("cancel", ev => { if (busy) ev.preventDefault(); });
     let shown = false;
     // Replaces the prompt with a refresh button if the site has a newer version.
     const stale = async () => {
@@ -504,10 +524,10 @@ END`.replace(/\n\n/g, "\n") };
         a.click();
       };
     };
-    yes.onclick = async () => { if (yes.disabled) return; yes.disabled = true; await runCover(); box.close(); go(); };
+    yes.onclick = async () => { if (yes.disabled) return; yes.disabled = true; busy = true; await progressCover(box.firstElementChild); busy = false; box.close(); go(); };
   }
 
-  const api = { build, mount, folderCommand, backupCommand, comboCode, LIBDIR, PHRASES, VERSION };
+  const api = { build, mount, folderCommand, backupCommand, comboCode, LIBDIR, PHRASES, VERSION, progress: progressCover, placeholder };
   root.PromptGen = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

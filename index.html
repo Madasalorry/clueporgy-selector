@@ -80,7 +80,7 @@ dialog#dlg-undo{max-width:680px}#dlg-undo textarea{width:100%;min-height:150px;f
   <div class="links"><a href="selector_controller_first.html">Classic: controller first</a><a href="selector_os_first.html">Classic: OS first</a><a href="setup_selector_preview.html">Classic: software first</a></div>
 </main>
 <dialog id="dlg-other" aria-labelledby="dlg-t"><form method="dialog" class="dlg"><h2 id="dlg-t">Other software</h2><p class="note" id="dlg-sub"></p><div id="other-list"></div><div class="nav"><span></span><button value="cancel">Close</button></div></form></dialog>
-<dialog id="dlg-undo" aria-labelledby="undo-t"><div class="dlg">
+<dialog id="dlg-undo" aria-labelledby="undo-t"><div class="dlg" style="position:relative">
 <h2 id="undo-t">Undo a run</h2><p class="note" id="undo-step">Step 1 of 4</p>
 <section data-u="1"><p><strong>Prove your combo.</strong> Paste the top of the prompt you used, down to and including the "- Compatibility status" line. You can paste your RUN LOG under it. It is read in this browser only and never sent anywhere.</p>
 <textarea id="undo-in" aria-label="Your original prompt and RUN LOG"></textarea><div class="chips" id="undo-chips"></div><p class="err" id="undo-err" role="alert"></p></section>
@@ -203,14 +203,23 @@ draw();
     $("undo-back").disabled = step === 1;
     $("undo-next").hidden = step === 4;
     $("undo-next").disabled = step === 1 ? !check() : step === 3 ? !$("undo-ok").checked : false;
-    if (step === 4) $("undo-out").value = U.build(parsed, { dups: pick("undo-dups"), mode: pick("undo-mode") });
+    if (step === 4) { $("undo-out").dataset.real = U.build(parsed, { dups: pick("undo-dups"), mode: pick("undo-mode") }); $("undo-out").value = PromptGen.placeholder(); }
   };
   $("undo-in").oninput = show; $("undo-ok").onchange = show;
   $("undo-next").onclick = () => { if (step < 4) { step++; show(); } };
   $("undo-back").onclick = () => { if (step > 1) { step--; show(); } };
   $("undo-close").onclick = () => d.close();
   $("undo-open").onclick = () => { step = 1; $("undo-ok").checked = false; $("undo-msg").textContent = ""; show(); d.showModal(); };
-  $("undo-copy").onclick = () => { const t = $("undo-out"); (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(t.value) : Promise.reject()).then(() => $("undo-msg").textContent = "Copied.", () => { t.select(); document.execCommand("copy"); $("undo-msg").textContent = "Copied."; }); };
+  $("undo-copy").onclick = () => {
+    const t = $("undo-out"), real = t.dataset.real;
+    if (!real || $("undo-copy").disabled) return;
+    $("undo-copy").disabled = true; $("undo-msg").textContent = "";
+    // The copy waits for the progress bar: the placeholder stays in the box until then.
+    PromptGen.progress($("dlg-undo").querySelector(".dlg")).then(() => {
+      t.value = real; $("undo-copy").disabled = false;
+      (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(real) : Promise.reject()).then(() => $("undo-msg").textContent = "Copied.", () => { t.select(); document.execCommand("copy"); $("undo-msg").textContent = "Copied."; });
+    });
+  };
 }
 </script>
 </body>
