@@ -1,0 +1,233 @@
+{
+  "images/hardware/ipad-touch-no-controller.png": {
+    "hardware": "iPad (touch, no controller)",
+    "url": "https://www.apple.com/assets-www/en_WW/ipad/01_og/ipad_family_og_eea730b65.png",
+    "page": "https://www.apple.com/ipad/",
+    "fetched": "2026-12-17",
+    "note": "Apple iPad range image."
+  },
+  "images/hardware/pioneer-ddj-1000.png": {
+    "hardware": "Pioneer DDJ-1000",
+    "url": "https://www.pioneerdj.com/product-images/1778/799393b2-2208-4e88-b7d2-d6406c154354/ddj-1000_1.png",
+    "page": "https://www.pioneerdj.com/en/product/controller/ddj-1000/black/overview/",
+    "fetched": "2026-12-17",
+    "note": "Pioneer DJ product image."
+  },
+  "images/hardware/ni-traktor-kontrol-s3.jpg": {
+    "hardware": "NI Traktor Kontrol S3",
+    "url": "https://media.musiciansfriend.com/is/image/MMGS7/TRAKTOR-KONTROL-S3-DJ-Controller/L70871000000000-00-500x500.jpg",
+    "page": "https://musiciansfriend.com/pro-audio/native-instruments-traktor-kontrol-s3-dj-controller/l70871000000000",
+    "fetched": "2026-12-17",
+    "note": "Retailer image (Musician's Friend)."
+  },
+  "images/hardware/akai-apc-key-25-mk2.jpg": {
+    "hardware": "Akai APC Key 25 MK2",
+    "url": "https://cdn.builder.io/api/v1/image/assets%2F47c5d023e7b3451a86ac03602c65dce8%2F33d906e160b04d22a1635c114d872713",
+    "page": "https://www.akaipro.com/apc-key-25-mk2",
+    "fetched": "2026-12-17",
+    "note": "Manufacturer image."
+  },
+  "images/hardware/akai-apc-mini-mk2.png": {
+    "hardware": "Akai APC mini MK2",
+    "url": "https://cdn.builder.io/api/v1/image/assets%2F47c5d023e7b3451a86ac03602c65dce8%2Fbce95684eec94108a2d94d55a90dcb67",
+    "page": "https://www.akaipro.com/apc-mini-mk2",
+    "fetched": "2026-12-17",
+    "note": "Manufacturer image."
+  },
+  "images/hardware/akai-apc40-mkii.webp": {
+    "hardware": "Akai APC40 MKII",
+    "url": "https://cdn.builder.io/api/v1/image/assets%2F47c5d023e7b3451a86ac03602c65dce8%2Fcef592e984dd46b2abf7f514e5b90a9b",
+    "page": "https://www.akaipro.com/apc40-mkii",
+    "fetched": "2026-12-17",
+    "note": "Manufacturer image."
+  },
+  "images/hardware/denon-dj-prime-4.png": {
+    "hardware": "Denon DJ Prime 4+",
+    "url": "https://www.denondj.com/assets/images/catalog/prime-4-plus/Carousel_2_B.png",
+    "page": "https://www.denondj.com/prime-4-plus",
+    "fetched": "2026-12-17",
+    "note": "Manufacturer image."
+  },
+  "images/hardware/denon-dj-prime-go.png": {
+    "hardware": "Denon DJ Prime Go+",
+    "url": "https://www.denondj.com/assets/images/prime-go-plus/Denon-DJ-Prime-Go-Plus-Gallery-Front-Hero.png",
+    "page": "https://www.denondj.com/prime-go-plus",
+    "fetched": "2026-12-17",
+    "note": "Manufacturer image."
+  },
+  "images/hardware/pioneer-ddj-1000srt.png": {
+    "hardware": "Pioneer DDJ-1000SRT",
+    "url": "https://www.pioneerdj.com/product-images/1131/cbb0f9cb-f243-44c7-9e72-5dd298929f3a/ddj-1000srt_1.png",
+    "page": "https://www.pioneerdj.com/en/product/controller/ddj-1000srt/black/overview/",
+    "fetched": "2026-12-17",
+    "note": "Manufacturer image."
+  },
+  "images/hardware/pioneer-ddj-200.png": {
+    "hardware": "Pioneer DDJ-200",
+    "url": "https://www.pioneerdj.com/product-images/1229/eec4d095-0244-4ed1-beff-55dcabd33407/ddj-200_1.png",
+    "page": "https://www.pioneerdj.com/en/product/controller/ddj-200/black/overview/",
+    "fetched": "2026-12-17",
+    "note": "Manufacturer image."
+  },
+  "images/hardware/pioneer-ddj-400.png": {
+    "hardware": "Pioneer DDJ-400",
+    "url": "https://www.pioneerdj.com/product-images/929/51553c67-278a-43eb-ae00-cacf4376d001/DDJ-400_1.png",
+    "page": "https://www.pioneerdj.com/en/product/controller/ddj-400/black/overview/",
+    "fetched": "2026-12-17",
+    "note": "Manufacturer image."
+  },
+  "images/hardware/pioneer-ddj-800.png": {
+    "hardware": "Pioneer DDJ-800",
+    "url": "https://www.pioneerdj.com/product-images/855/e50632b4-e608-47a7-8532-09d28663dfd2/ddj-800_1.png",
+    "page": "https://www.pioneerdj.com/en/product/controller/ddj-800/black/overview/",
+    "fetched": "2026-12-17",
+    "note": "Manufacturer image."
+  },
+  "images/hardware/pioneer-ddj-flx10.png": {
+    "hardware": "Pioneer DDJ-FLX10",
+    "url": "https://www.pioneerdj.com/product-images/1303/130db239-d874-411b-b2ea-395c83f09255/ddj-flx10_1.png",
+    "page": "https://www.pioneerdj.com/en/product/controller/ddj-flx10/black/overview/",
+    "fetched": "2026-12-17",
+    "note": "Manufacturer image."
+  },
+  "images/hardware/pioneer-ddj-flx4.png": {
+    "hardware": "Pioneer DDJ-FLX4",
+    "url": "https://www.pioneerdj.com/product-images/556/d067d24e-28a0-42d1-ac50-5cf2392f755e/ddj-flx4_1.png",
+    "page": "https://www.pioneerdj.com/en/product/controller/ddj-flx4/black/overview/",
+    "fetched": "2026-12-17",
+    "note": "Manufacturer image."
+  },
+  "images/hardware/pioneer-ddj-flx6.png": {
+    "hardware": "Pioneer DDJ-FLX6",
+    "url": "https://www.pioneerdj.com/product-images/951/a5269ea1-d94d-4880-983f-b3acec5e952e/ddj-flx6_1.png",
+    "page": "https://www.pioneerdj.com/en/product/controller/ddj-flx6/black/overview/",
+    "fetched": "2026-12-17",
+    "note": "Manufacturer image."
+  },
+  "images/hardware/pioneer-ddj-rev1.png": {
+    "hardware": "Pioneer DDJ-REV1",
+    "url": "https://www.pioneerdj.com/product-images/1678/cf4d3019-a1b7-4723-bd7e-a0649f462e46/ddj-rev1_1.png",
+    "page": "https://www.pioneerdj.com/en/product/controller/ddj-rev1/black/overview/",
+    "fetched": "2026-12-17",
+    "note": "Manufacturer image."
+  },
+  "images/hardware/pioneer-ddj-rev5.png": {
+    "hardware": "Pioneer DDJ-REV5",
+    "url": "https://www.pioneerdj.com/product-images/509/ccfa9ec2-0b25-41f4-a999-829b460bdb7e/ddj-rev5_1.png",
+    "page": "https://www.pioneerdj.com/en/product/controller/ddj-rev5/black/overview/",
+    "fetched": "2026-12-17",
+    "note": "Manufacturer image."
+  },
+  "images/hardware/pioneer-ddj-rev7.png": {
+    "hardware": "Pioneer DDJ-REV7",
+    "url": "https://www.pioneerdj.com/product-images/935/e17d8824-80ed-4a1b-9957-cfc885cc2cef/DDJ-REV7_1.png",
+    "page": "https://www.pioneerdj.com/en/product/controller/ddj-rev7/black/overview/",
+    "fetched": "2026-12-17",
+    "note": "Manufacturer image."
+  },
+  "images/hardware/pioneer-ddj-sb3.png": {
+    "hardware": "Pioneer DDJ-SB3",
+    "url": "https://www.pioneerdj.com/product-images/1830/82c33956-3feb-4313-9c18-abcc6bd3db5c/ddj-sb3_1.png",
+    "page": "https://www.pioneerdj.com/en/product/controller/ddj-sb3/black/overview/",
+    "fetched": "2026-12-17",
+    "note": "Manufacturer image."
+  },
+  "images/hardware/pioneer-ddj-wego4.png": {
+    "hardware": "Pioneer DDJ-WeGO4",
+    "url": "https://www.pioneerdj.com/product-images/1541/656cf1d0-5624-495f-b1d7-c09813259343/ddj-wego4-k_1.png",
+    "page": "https://www.pioneerdj.com/en/product/controller/ddj-wego4/black/overview/",
+    "fetched": "2026-12-17",
+    "note": "Manufacturer image."
+  },
+  "images/hardware/pioneer-ddj-xp2.png": {
+    "hardware": "Pioneer DDJ-XP2",
+    "url": "https://www.pioneerdj.com/product-images/1525/fe946e21-eabc-4a13-b9f9-d66195a9561c/ddj-xp2_1.png",
+    "page": "https://www.pioneerdj.com/en/product/controller/ddj-xp2/black/overview/",
+    "fetched": "2026-12-17",
+    "note": "Manufacturer image."
+  },
+  "images/hardware/pioneer-ddj-flx2.jpg": {
+    "hardware": "Pioneer DDJ-FLX2",
+    "url": "https://assets.alphatheta.com/wp-content/uploads/2026/12/DDJ-FLX2_Key-Visual_1200x630_2612.jpg",
+    "page": "https://www.pioneerdj.com/en/product/controller/ddj-flx2/black/overview/",
+    "fetched": "2026-12-17",
+    "note": "Manufacturer image. Marketing banner."
+  },
+  "images/hardware/pioneer-ddj-grv6.jpg": {
+    "hardware": "Pioneer DDJ-GRV6",
+    "url": "https://assets.alphatheta.com/wp-content/uploads/2024/09/GRV6-AlphaTheta-news-1200x630-1.jpg",
+    "page": "https://www.pioneerdj.com/en/product/controller/ddj-grv6/black/overview/",
+    "fetched": "2026-12-17",
+    "note": "Manufacturer image. Marketing banner."
+  },
+  "images/hardware/numark-mixtrack-go.webp": {
+    "hardware": "Numark MixTrack Go",
+    "url": "https://cdn.builder.io/api/v1/image/assets%2F47c5d023e7b3451a86ac03602c65dce8%2Fefbd1489dcb04ee08939eeabea9c9454",
+    "page": "https://www.numark.com/new/mixtrack-go/",
+    "fetched": "2026-12-17",
+    "note": "Manufacturer image."
+  },
+  "images/hardware/numark-party-mix-iii.webp": {
+    "hardware": "Numark Party Mix III",
+    "url": "https://cdn.builder.io/api/v1/image/assets%2F47c5d023e7b3451a86ac03602c65dce8%2F46cd70b7dc6245908bc06739e5076a7e",
+    "page": "https://www.numark.com/new/party-mix-3/",
+    "fetched": "2026-12-17",
+    "note": "Manufacturer image."
+  },
+  "images/hardware/pioneer-omnis-duo.jpg": {
+    "hardware": "Pioneer OMNIS-DUO",
+    "url": "https://assets.alphatheta.com/wp-content/uploads/2024/01/OMNIS-DUO-KV-1200x630-1.jpg",
+    "page": "https://alphatheta.com/en/product/all-in-one-dj-system/omnis-duo/",
+    "fetched": "2026-12-17",
+    "note": "Manufacturer image."
+  },
+  "images/hardware/pioneer-xdj-rx3.png": {
+    "hardware": "Pioneer XDJ-RX3",
+    "url": "https://www.pioneerdj.com/product-images/1022/808bfb43-0301-49fb-a220-80ddb5aacffc/xdj-rx3_1.png",
+    "page": "https://www.pioneerdj.com/en/product/all-in-one-system/xdj-rx3/black/overview/",
+    "fetched": "2026-12-17",
+    "note": "Manufacturer image."
+  },
+  "images/hardware/pioneer-opus-quad.png": {
+    "hardware": "Pioneer OPUS-QUAD",
+    "url": "https://www.pioneerdj.com/product-images/139/f6ee44f7-2409-40ea-b78e-643217be9991/opus-quad_1.png",
+    "page": "https://www.pioneerdj.com/en/product/all-in-one-system/opus-quad/black/overview/",
+    "fetched": "2026-12-17",
+    "note": "Manufacturer image."
+  },
+  "images/hardware/pioneer-xdj-xz.png": {
+    "hardware": "Pioneer XDJ-XZ",
+    "url": "https://www.pioneerdj.com/product-images/629/595fe353-dd7c-4e60-8091-01f1c306e152/xdj-xz_1.png",
+    "page": "https://www.pioneerdj.com/en/product/all-in-one-system/xdj-xz/black/overview/",
+    "fetched": "2026-12-17",
+    "note": "Manufacturer image."
+  },
+  "images/hardware/reloop-mixon-4.jpg": {
+    "hardware": "Reloop Mixon 4",
+    "url": "https://www.reloop.com/media/catalog/product/2/3/6/236534_Reloop_AB1.jpg",
+    "page": "https://www.reloop.com/reloop-mixon-4",
+    "fetched": "2026-12-17",
+    "note": "Manufacturer image."
+  },
+  "images/hardware/reloop-buddy.jpg": {
+    "hardware": "Reloop Buddy",
+    "url": "https://www.reloop.com/media/catalog/product/2/4/3/243599_Reloop_AB1.jpg",
+    "page": "https://www.reloop.com/reloop-buddy",
+    "fetched": "2026-12-17",
+    "note": "Manufacturer image."
+  },
+  "images/hardware/reloop-ready.jpg": {
+    "hardware": "Reloop Ready",
+    "url": "https://www.reloop.com/media/catalog/product/2/4/3/243598_Reloop_AB1.jpg",
+    "page": "https://www.reloop.com/reloop-ready",
+    "fetched": "2026-12-17",
+    "note": "Manufacturer image."
+  },
+  "images/hardware/reloop-mixtour-pro.jpg": {
+    "hardware": "Reloop Mixtour Pro",
+    "url": "https://www.reloop.com/media/catalog/product/2/4/6/246959_Reloop_AB1.jpg",
+    "page": "https://www.reloop.com/reloop-mixtour-pro",
+    "fetched": "2026-12-17",
+    "note": "Manufacturer image."
+  }
+}
