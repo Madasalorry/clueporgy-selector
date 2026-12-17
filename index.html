@@ -37,7 +37,7 @@ select{width:100%;font:inherit;font-size:16px;min-height:44px;padding:8px 10px;b
 .Y{background:var(--green)}.P{background:var(--amber)}
 button{font:inherit;min-height:44px;padding:10px 16px;border-radius:8px;border:1px solid var(--rule);background:transparent;color:inherit;cursor:pointer}
 button.go{font-weight:600;background:var(--blue);border-color:var(--blue);color:#fff}
-button:disabled{opacity:.4;cursor:default}
+button:disabled{opacity:.4;cursor:default}button[aria-disabled=true]{opacity:.4;cursor:not-allowed}
 dialog{border:0;border-radius:14px;padding:0;max-width:560px;width:calc(100% - 32px);background:var(--panel);color:var(--ink)}dialog::backdrop{background:#0009}.dlg{padding:22px}#other-list h3{font-size:16px;margin:14px 0 6px;color:var(--mute)}
 button:focus-visible,.opt:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 dialog#dlg-undo{max-width:680px}#dlg-undo textarea{width:100%;min-height:150px;font:13px ui-monospace,Menlo,monospace;background:var(--bg);color:var(--ink);border:1px solid var(--rule);border-radius:8px;padding:8px;box-sizing:border-box}#dlg-undo .chips span{display:inline-block;margin:4px 6px 0 0;padding:3px 10px;border-radius:99px;background:var(--blue);color:#fff;font-size:13px}#dlg-undo .warn{border:2px solid var(--amber);border-radius:10px;padding:10px 14px;margin:10px 0}#dlg-undo .err{color:#e5484d;font-size:14px}#dlg-undo [hidden]{display:none}
@@ -73,7 +73,7 @@ dialog#dlg-undo{max-width:680px}#dlg-undo textarea{width:100%;min-height:150px;f
     <p class="note" style="margin:14px 0 6px">Which AI?</p><div class="opts" id="o-ai"></div>
   </section>
   <div id="tool"></div>
-  <div class="bar"><div id="ainote" class="note"></div><div style="display:flex;gap:10px"><button id="undo-open">Undo a run</button><button id="restart">Start over</button><button class="go" id="next" disabled>Get my prompt</button></div></div>
+  <div class="bar"><div id="ainote" class="note"></div><div style="display:flex;gap:10px"><button id="undo-open" aria-disabled="true" title="🛑 This is only &#39;a thing&#39; after Get My Prompt clicked.">Undo a run</button><button id="restart">Start over</button><button class="go" id="next" disabled>Get my prompt</button></div></div>
   <p class="note" id="upd" role="status"></p>
   <div id="out"></div>
   <p class="note">Statuses come from the researched reference data. <span class="pill Y">Supported</span><span class="pill P">Partial</span> Always check the linked source before relying on a result.</p>
@@ -176,6 +176,7 @@ $("next").addEventListener("click", () => {
   const { hw, sw } = st, e = D.compat[sw][hw];
   const r = { software: sw, hardware: hw, system: st.os, mode: st.mode, ai: st.ai };
   const info = { status: e.os[st.os], note: e.note, src: e.src };
+  const u = $("undo-open"); u.removeAttribute("aria-disabled"); u.title = "If required (unlikely): click Undo a run and paste the generated prompt in the box.";
   st.requested = true; st.outKey = [sw, hw, st.os, st.mode, st.ai].join("|"); $("upd").textContent = "";
   $("out").innerHTML = "";
   if (window.PromptGen) PromptGen.mount($("out"), r, info);
@@ -209,7 +210,7 @@ draw();
   $("undo-next").onclick = () => { if (step < 4) { step++; show(); } };
   $("undo-back").onclick = () => { if (step > 1) { step--; show(); } };
   $("undo-close").onclick = () => d.close();
-  $("undo-open").onclick = () => { step = 1; $("undo-ok").checked = false; $("undo-msg").textContent = ""; show(); d.showModal(); };
+  $("undo-open").onclick = () => { if ($("undo-open").getAttribute("aria-disabled") === "true") return; step = 1; $("undo-ok").checked = false; $("undo-msg").textContent = ""; show(); d.showModal(); };
   $("undo-copy").onclick = () => {
     const t = $("undo-out"), real = t.dataset.real;
     if (!real || $("undo-copy").disabled) return;
