@@ -8,7 +8,7 @@
   const HEADER_IMAGE = "https://madasalorry.github.io/clueporgy-selector/header.webp";
 
   // Shown at the top and bottom of every prompt, so a screenshot shows which one was used. Change it with every wording change, here and in the ?v= of each page's script tags (test_prompts.js checks).
-  const VERSION = "2026-12-14d";
+  const VERSION = "2026-12-21a";
 
   const AI_SITE = { ChatGPT: "chatgpt.com", Claude: "claude.ai", Grok: "grok.com", Gemini: "gemini.google.com" };
 
@@ -459,6 +459,15 @@ END`.replace(/\n\n/g, "\n") };
     });
   }
 
+  // Sign-up form (Google Form, responses go to a private Sheet). Email is required; the combo is sent as a hidden field.
+  const SIGNUP = { FORM_ID: "1FAIpQLSceUAa--5I05pPeK-pHyvqKK1RzMlglphzXkqqi-1WGq9Umbw", EMAIL: "emailAddress", COMBO: "entry.1762827611" };
+  function sendSignup(email, combo) {
+    const body = new URLSearchParams();
+    body.set(SIGNUP.EMAIL, email); body.set(SIGNUP.COMBO, combo);
+    // no-cors: Google gives no readable reply, so a failure cannot be shown; fine at very low volume. A failed post never blocks the prompt.
+    return fetch("https://docs.google.com/forms/d/e/" + SIGNUP.FORM_ID + "/formResponse", { method: "POST", mode: "no-cors", body }).catch(() => {});
+  }
+
   function mount(app, r, info) {
     if (!info || (info.status !== "Y" && info.status !== "P")) { const n = document.createElement("div"); n.className = "step"; n.innerHTML = '<h2>No prompt for this combination</h2><p class="note">This combination is not confirmed in the researched data, so no prompt is generated.</p>'; app.appendChild(n); return; }
     const sel = Object.assign({}, r, { status: info && info.status, note: info && info.note, src: info && info.src });
@@ -468,14 +477,15 @@ END`.replace(/\n\n/g, "\n") };
     const box = document.createElement("dialog");
     box.setAttribute("aria-labelledby", "pg-t");
     box.style.cssText = "border:0;border-radius:14px;padding:0;max-width:600px;width:calc(100% - 32px);background:#fff;color:#111";
-    box.innerHTML = `<div style="position:relative"><form method="dialog" style="padding:22px;text-align:center;margin:0"><h2 id="pg-t" style="margin:0 0 12px;font-size:22px">Confirm your hardware</h2>${ref.img ? `<img alt="${esc(name)}" src="${esc(ref.img)}" style="display:block;margin:0 auto 12px;max-width:260px;max-height:180px;background:#fff;border-radius:8px;padding:6px" onerror="this.style.display='none'">` : ""}<p style="margin:0 0 12px">Is this your hardware:<br><strong>${esc(name)}</strong>?${ref.page ? ` <a href="${esc(ref.page)}" target="_blank" rel="noopener">product page</a>` : ""}</p><label style="display:block;text-align:left;margin:0 0 18px"><input type="checkbox" id="pg-c2"> <strong style="color:#e53935">*</strong> MadasalorrAI!<br>What could go wrong?<br>¯\\_(ツ)_/¯</label><div style="display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap"><button type="button" id="pg-no" style="white-space:nowrap">No, start over</button><button type="button" class="go" id="pg-yes" disabled style="white-space:nowrap">Drop it!</button></div></form></div>`;
+    box.innerHTML = `<div style="position:relative"><form method="dialog" style="padding:22px;text-align:center;margin:0"><h2 id="pg-t" style="margin:0 0 12px;font-size:22px">Confirm your hardware</h2>${ref.img ? `<img alt="${esc(name)}" src="${esc(ref.img)}" style="display:block;margin:0 auto 12px;max-width:260px;max-height:180px;background:#fff;border-radius:8px;padding:6px" onerror="this.style.display='none'">` : ""}<p style="margin:0 0 12px">Is this your hardware:<br><strong>${esc(name)}</strong>?${ref.page ? ` <a href="${esc(ref.page)}" target="_blank" rel="noopener">product page</a>` : ""}</p><label style="display:block;text-align:left;margin:0 0 10px">Your email <strong style="color:#e53935">*</strong><input type="email" required id="pg-email" autocomplete="email" placeholder="you@example.com" style="display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:9px;border-radius:8px;border:1px solid #888;font-size:15px"></label><input type="hidden" id="pg-combo" value="${esc([sel.software, name, sel.system, sel.ai].join(" | "))}"><p style="text-align:left;margin:0 0 14px;font-size:12px;color:#666">Only madasalorry sees email and config data.</p><label style="display:block;text-align:left;margin:0 0 18px"><input type="checkbox" id="pg-c2"> <strong style="color:#e53935">*</strong> MadasalorrAI!<br>What could go wrong?<br>¯\\_(ツ)_/¯</label><div style="display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap"><button type="button" id="pg-no" style="white-space:nowrap">No, start over</button><button type="button" class="go" id="pg-yes" disabled style="white-space:nowrap">Drop it!</button></div></form></div>`;
     app.innerHTML = `<div class="pg-placeholder" aria-hidden="true" style="user-select:none;white-space:pre-wrap;font:13px/1.5 ui-monospace,Menlo,monospace;padding:12px;border:1px dashed #888;border-radius:8px;min-height:200px;color:#666">${esc(placeholder())}</div><p class="note">Your prompt appears here after you confirm and the progress bar finishes.</p>`;
     document.body.appendChild(box);
     box.addEventListener("close", () => box.remove());
     box.showModal();
     box.querySelector("#pg-no").onclick = () => { box.close(); const b = document.getElementById("restart"); if (b) b.click(); };
-    const gate = () => { box.querySelector("#pg-yes").disabled = !box.querySelector("#pg-c2").checked; };
-    box.querySelector("#pg-c2").onchange = gate;
+    const em = box.querySelector("#pg-email");
+    const gate = () => { box.querySelector("#pg-yes").disabled = !(box.querySelector("#pg-c2").checked && em.value && em.checkValidity()); };
+    box.querySelector("#pg-c2").onchange = gate; em.oninput = gate;
     const yes = box.querySelector("#pg-yes"), out = app;
     let busy = false;
     // The pop-up cannot be closed with Esc while the progress bar runs.
@@ -524,7 +534,7 @@ END`.replace(/\n\n/g, "\n") };
         a.click();
       };
     };
-    yes.onclick = async () => { if (yes.disabled) return; yes.disabled = true; busy = true; await progressCover(box.firstElementChild); busy = false; box.close(); go(); };
+    yes.onclick = async () => { if (yes.disabled) return; sendSignup(em.value, box.querySelector("#pg-combo").value); yes.disabled = true; busy = true; await progressCover(box.firstElementChild); busy = false; box.close(); go(); };
   }
 
   const api = { build, mount, folderCommand, backupCommand, comboCode, LIBDIR, PHRASES, VERSION, progress: progressCover, placeholder };
