@@ -8,7 +8,7 @@
   const HEADER_IMAGE = "https://madasalorry.github.io/clueporgy-selector/header.webp";
 
   // Shown at the top and bottom of every prompt, so a screenshot shows which one was used. Change it with every wording change, here and in the ?v= of each page's script tags (test_prompts.js checks).
-  const VERSION = "2026-12-21a";
+  const VERSION = "2026-12-21b";
 
   const AI_SITE = { ChatGPT: "chatgpt.com", Claude: "claude.ai", Grok: "grok.com", Gemini: "gemini.google.com" };
 
@@ -313,10 +313,11 @@ END`.replace(/\n\n/g, "\n") };
       L.push("## Reorder rules (mandatory, only if I choose reorder)", "",
         "When to start: only after the Stage 3 results table, only if the verdict is SETUP OK and I chose reorder. If the verdict is SETUP ISSUES, stop and do not start reorder.", "",
         "### Ordering rule (applies to every track)",
-        "1. Sort hot cues by timestamp. The earliest goes on pad 1, the next on pad 2, and so on with no gaps.",
+        "1. Sort hot cues by timestamp. The earliest cue or loop always goes on pad 1, the next on pad 2, and so on with no gaps.",
         "2. Sort saved loops by their start timestamp in the same way, in their own pad bank: the earliest loop goes on loop pad 1.",
-        "3. Move only pad numbers. Never change a timestamp, loop length, name or colour. Never delete a cue or loop.",
-        "4. Leave blank or unset entries alone. If a track has two entries on one pad, or more than the pads available, list it and skip it.",
+        "3. Exception for \"Start\": if a cue or loop has \"Start\" in its name or data and it is not the earliest, put it on pad 2 (or loop pad 2) and order all the others after it by start time. If it is the earliest, it stays on pad 1.",
+        "4. Move only pad numbers. Never change a timestamp, loop length, name or colour. Never delete a cue or loop.",
+        "5. Leave blank or unset entries alone. If a track has two entries on one pad, or more than the pads available, list it and skip it.",
         "",
         "### How this software stores cues", ...reorderNotes(sel.software, sel.system),
         "- If these notes rule out a script, skip the script, dry run and authorisation steps below. Give me the in-app steps from the guide, following the ordering rule, then STOP.", "",
@@ -390,9 +391,10 @@ END`.replace(/\n\n/g, "\n") };
         "- Help me record what we find as a list, marking anything unconfirmed as Unknown.",
         "- Do not run any change to my library until I confirm a backup exists.");
     }
-    if (ref.manual || ref.page) {
+    if (ref.manual || ref.page || (ref.manuals && ref.manuals.length)) {
       L.push("", "## Reference links");
-      if (ref.manual) L.push("- " + (ref.manualLabel || "Manual") + ": " + ref.manual);
+      if (ref.manuals && ref.manuals.length) ref.manuals.forEach(m => L.push("- " + m.label + ": " + m.url));
+      else if (ref.manual) L.push("- " + (ref.manualLabel || "Manual") + ": " + ref.manual);
       if (ref.page) L.push("- Product page: " + ref.page);
     }
     L.push("", "## Troubleshooting",

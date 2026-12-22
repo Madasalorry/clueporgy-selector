@@ -229,5 +229,19 @@
     "page": "https://www.reloop.com/reloop-mixtour-pro",
     "fetched": "2026-12-17",
     "note": "Manufacturer image."
+  },
+  "https://www.pioneerdj.com/product-images/1101/724f5175-5a31-405f-9b24-ff060a536d7a/ddj-rb_1.png": {
+    "hardware": "Pioneer DDJ-RB",
+    "url": "https://www.pioneerdj.com/product-images/1101/724f5175-5a31-405f-9b24-ff060a536d7a/ddj-rb_1.png",
+    "page": "https://www.pioneerdj.com/en/product/dj-controllers/ddj-rb/",
+    "fetched": "2026-12-22",
+    "note": "Hotlinked (not yet a hosted copy). Opened in the browser pane on 22 Dec. Replace with a hosted copy via fetch_images.sh when convenient."
+  },
+  "https://www.apple.com/v/macbook-pro/b/images/meta/mbp_splitter__c9bpyxdvy6eu_og.png": {
+    "hardware": "MacBook / MacBook Pro",
+    "url": "https://www.apple.com/v/macbook-pro/b/images/meta/mbp_splitter__c9bpyxdvy6eu_og.png",
+    "page": "https://www.apple.com/macbook-pro/",
+    "fetched": "2026-12-22",
+    "note": "Hotlinked Apple og:image for the MacBook Pro page, checked HTTP 200 image/png in the browser pane. Replace with a hosted copy when convenient."
   }
 }
