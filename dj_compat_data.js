@@ -62,6 +62,7 @@ const DJ_DATA = {
       "Pioneer DDJ-FLX2": { os: { macOS: "Y", Windows: "Y", iOS: "Y", Android: "Y" }, note: "Listed by AlphaTheta", src: "https://alphatheta.com/en/product/dj-controller/ddj-flx2/black/" },
       "Pioneer DDJ-200": { os: { macOS: "Y", Windows: "Y", iOS: "Y", Android: "Y" }, note: "", src: "https://www.algoriddim.com/hardware" },
       "Pioneer DDJ-400": { os: { macOS: "Y", Windows: "Y", iOS: "Y" }, note: "Not on Android list", src: "https://www.algoriddim.com/hardware" },
+      "Pioneer DDJ-RB": { os: { macOS: "Y", Windows: "Y" }, note: "Mac and Windows only on Algoriddim's hardware page (not on the iOS or Android lists)", src: "https://www.algoriddim.com/hardware" },
       "Pioneer DDJ-REV1": { os: { macOS: "Y", Windows: "Y", iOS: "Y" }, note: "Not on Android list", src: "https://www.algoriddim.com/hardware" },
       "Pioneer DDJ-FLX6": { os: { macOS: "Y", Windows: "Y", iOS: "Y", Android: "U" }, note: "Android not stated", src: "https://www.algoriddim.com/hardware" },
       "Pioneer DDJ-REV7": { os: { macOS: "Y", Windows: "Y", iOS: "P", Android: "U" }, note: "No jog-wheel screens on iOS; Android not stated", src: "https://www.algoriddim.com/hardware" },
