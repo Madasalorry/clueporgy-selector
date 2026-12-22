@@ -8,7 +8,7 @@
   const HEADER_IMAGE = "https://madasalorry.github.io/clueporgy-selector/header.webp";
 
   // Shown at the top and bottom of every prompt, so a screenshot shows which one was used. Change it with every wording change, here and in the ?v= of each page's script tags (test_prompts.js checks).
-  const VERSION = "2026-12-21b";
+  const VERSION = "2026-12-22a";
 
   const AI_SITE = { ChatGPT: "chatgpt.com", Claude: "claude.ai", Grok: "grok.com", Gemini: "gemini.google.com" };
 
@@ -21,7 +21,8 @@
     const mobile = system === "iOS" || system === "Android";
     if (software === "djay") return [
       "- djay keeps cues for tracks it already knows in its own library database, so changing copied files may not change what djay shows. It may read file tags for a track it has not seen. Test one track before relying on either.",
-      "- The database format is not published. Do not guess it. If you cannot reorder safely under the folder rules below, say so and stop."];
+      "- The database format is not published. Do not guess it. If you cannot reorder safely under the folder rules below, say so and stop.",
+      "- iCloud rule (djay syncs cues and loops through iCloud, and a sync can put the old order back): 1) REFRESH FIRST: before any write, ask me to play each track in the test folder once in djay and stop it, so its iCloud record is current. 2) Then back up, then write. 3) NEVER ask me to play or load a track after a write: playing after a write has reverted reorders. Check the result by reading the record only, and tell me if the old order came back."];
     if (software === "Serato DJ") return (mobile ? [
       "- A script cannot run inside Serato on this device. Use the in-app method in the guide (drag the pads) and do not write a script."] : [
       "- Serato stores cues and loops inside each audio file (the \"Serato Markers2\" tag), so a reorder changes the copied files. In that tag, pad 1 is index 0.",
@@ -313,9 +314,10 @@ END`.replace(/\n\n/g, "\n") };
       L.push("## Reorder rules (mandatory, only if I choose reorder)", "",
         "When to start: only after the Stage 3 results table, only if the verdict is SETUP OK and I chose reorder. If the verdict is SETUP ISSUES, stop and do not start reorder.", "",
         "### Ordering rule (applies to every track)",
-        "1. Sort hot cues by timestamp. The earliest cue or loop always goes on pad 1, the next on pad 2, and so on with no gaps.",
-        "2. Sort saved loops by their start timestamp in the same way, in their own pad bank: the earliest loop goes on loop pad 1.",
-        "3. Exception for \"Start\": if a cue or loop has \"Start\" in its name or data and it is not the earliest, put it on pad 2 (or loop pad 2) and order all the others after it by start time. If it is the earliest, it stays on pad 1.",
+        "Cues and loops are two separate banks. Apply the rules below to each bank on its own, per track.",
+        "1. Cue bank: sort hot cues by timestamp. The earliest cue goes on P1, the next on P2, and so on with no gaps.",
+        "2. Loop bank: sort saved loops by their start timestamp in the same way. The earliest loop goes on loop P1, the next on loop P2, and so on.",
+        "3. \"Start\" exception, per bank: if a cue (or loop) has \"Start\" in its name or data and it is NOT the earliest in its bank, it goes on P2 of that bank, and the rest follow it by start time. If it is the earliest, it stays on P1.",
         "4. Move only pad numbers. Never change a timestamp, loop length, name or colour. Never delete a cue or loop.",
         "5. Leave blank or unset entries alone. If a track has two entries on one pad, or more than the pads available, list it and skip it.",
         "",
@@ -332,7 +334,7 @@ END`.replace(/\n\n/g, "\n") };
         "3. Wait. Give the script and the exact dry-run command only after I reply DRY RUN.",
         "4. This applies even if you have a tool that can run code on uploaded files: it cannot reach my computer. Do not run the dry run or the writer yourself.", "");
       L.push("### Step B: dry run",
-        "1. " + (local ? "Run the dry run yourself on the approved folder." : "Wait for me to paste the dry-run output. Never invent, predict or summarise output I have not pasted.") + " Produce a dry-run report: folder, batch, each track, its pad order before and after, and every error.",
+        "1. " + (local ? "Run the dry run yourself on the approved folder." : "Wait for me to paste the dry-run output. Never invent, predict or summarise output I have not pasted.") + " Produce a dry-run report: folder, batch, and a read-only cue/loop timing table with one row per cue or loop (columns: Track | Bank (cue or loop) | Name | Start time | Pad now | Pad after), then every error. The table is read-only: nothing is written until I authorise it.",
         "",
         "### Step C: error correction (always follows the dry run)",
         "1. List every error in the report, with its cause and the fix.",
